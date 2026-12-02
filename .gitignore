@@ -1,0 +1,19 @@
+# Real credentials. The .env.example files are the committed templates.
+backend/.env
+frontend/.env.local
+
+backend/target/
+backend/logs/
+frontend/.next/
+frontend/out/
+frontend/node_modules/
+frontend/tsconfig.tsbuildinfo
+
+/node_modules/
+/pnpm-lock.yaml
+
+.DS_Store
+.idea/
+*.iml
+.vscode/
+.claude/

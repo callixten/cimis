@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+	<parent>
+		<groupId>org.springframework.boot</groupId>
+		<artifactId>spring-boot-starter-parent</artifactId>
+		<!-- 3.5.14 fixes CVE-2026-40973 (HIGH): predictable temp directory / ApplicationTemp -->
+		<version>3.5.14</version>
+		<relativePath/>
+	</parent>
+
+	<groupId>rw.cimis</groupId>
+	<artifactId>cimis-backend</artifactId>
+	<version>0.0.1-SNAPSHOT</version>
+	<name>cimis-backend</name>
+	<description>CIMIS - Curriculum Implementation Management Information System backend (Spring Boot 3)</description>
+
+	<properties>
+		<java.version>21</java.version>
+		<!-- SB 3.5.14 manages Tomcat 10.1.54, which is still vulnerable to
+		     CVE-2026-41293 (CRITICAL), CVE-2026-43512 (CRITICAL), CVE-2026-42498 (HIGH),
+		     CVE-2026-43513 (HIGH), CVE-2026-41284 (HIGH). Pin to 10.1.55 which fixes all.
+		     Keep this pin through Boot upgrades until Boot's managed version passes it. -->
+		<tomcat.version>10.1.55</tomcat.version>
+		<!-- Thymeleaf 3.1.5.RELEASE and Jackson BOM 2.21.2 are managed directly by
+		     Spring Boot 3.5.14 — no overrides needed. Spring Security is not a dependency
+		     here (see the JWT filter in security/); the CVE pins above are unaffected. -->
+	</properties>
+
+	<dependencies>
+		<!-- Spring Data JPA -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-jpa</artifactId>
+		</dependency>
+
+		<!-- Spring Web MVC -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-web</artifactId>
+		</dependency>
+
+		<!-- Bean Validation -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-validation</artifactId>
+		</dependency>
+
+		<!-- Schema migrations. Flyway owns every object in the database; Hibernate runs
+		     ddl-auto=validate against it and never creates anything. -->
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-core</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-database-postgresql</artifactId>
+		</dependency>
+
+		<!-- Thymeleaf for PDF templating -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-thymeleaf</artifactId>
+		</dependency>
+
+		<!-- HTML to PDF rendering (generated pedagogical documents, reports) -->
+		<dependency>
+			<groupId>com.openhtmltopdf</groupId>
+			<artifactId>openhtmltopdf-pdfbox</artifactId>
+			<version>1.0.10</version>
+		</dependency>
+		<!-- XLSX exports (national / district reports) -->
+		<dependency>
+			<groupId>org.dhatim</groupId>
+			<artifactId>fastexcel</artifactId>
+			<version>0.18.4</version>
+		</dependency>
+
+		<!-- JWT. Verified in a plain servlet Filter (security/JwtAuthFilter) — there is no
+		     Spring Security in this stack, so that filter owns expiry, algorithm pinning,
+		     revocation and role checks. See security/package-info.java. -->
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-api</artifactId>
+			<version>0.12.6</version>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-impl</artifactId>
+			<version>0.12.6</version>
+			<scope>runtime</scope>
+		</dependency>
+		<dependency>
+			<groupId>io.jsonwebtoken</groupId>
+			<artifactId>jjwt-jackson</artifactId>
+			<version>0.12.6</version>
+			<scope>runtime</scope>
+		</dependency>
+
+		<!-- Password hashing. Standalone bcrypt because Spring Security (and its
+		     PasswordEncoder) is deliberately not on the classpath. -->
+		<dependency>
+			<groupId>at.favre.lib</groupId>
+			<artifactId>bcrypt</artifactId>
+			<version>0.10.2</version>
+		</dependency>
+
+		<!-- Source: https://mvnrepository.com/artifact/org.postgresql/postgresql -->
+		<!-- 42.7.11 fixes CVE-2026-42198 (HIGH): unbounded PBKDF2 iterations SCRAM DoS -->
+		<dependency>
+			<groupId>org.postgresql</groupId>
+			<artifactId>postgresql</artifactId>
+			<version>42.7.11</version>
+			<scope>compile</scope>
+		</dependency>
+
+		<!-- Lombok -->
+		<dependency>
+			<groupId>org.projectlombok</groupId>
+			<artifactId>lombok</artifactId>
+			<scope>provided</scope>
+		</dependency>
+
+		<!-- Load .env into JVM system properties before Spring starts (optional file) -->
+		<dependency>
+			<groupId>io.github.cdimascio</groupId>
+			<artifactId>dotenv-java</artifactId>
+			<version>3.2.0</version>
+		</dependency>
+
+		<!-- Jackson: serialize Hibernate proxies (lazy refs) in REST responses without ByteBuddyInterceptor errors -->
+		<dependency>
+			<groupId>com.fasterxml.jackson.datatype</groupId>
+			<artifactId>jackson-datatype-hibernate6</artifactId>
+		</dependency>
+
+		<!-- Caching: in-process only, no cache server -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-cache</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>com.github.ben-manes.caffeine</groupId>
+			<artifactId>caffeine</artifactId>
+		</dependency>
+
+		<!-- Spring Boot Test -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<!-- In-memory DB for trivial @DataJpaTest mapping tests only; never used at runtime
+		     (ddl-auto=validate against real Postgres in every real profile). H2 does NOT
+		     honour this schema's partial unique indexes or FILTER (WHERE ...) aggregates, so
+		     constraint and report tests run against local Postgres instead. -->
+		<dependency>
+			<groupId>com.h2database</groupId>
+			<artifactId>h2</artifactId>
+			<scope>test</scope>
+		</dependency>
+
+		<!-- Hot restart on classpath changes during local development -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-devtools</artifactId>
+			<scope>runtime</scope>
+			<optional>true</optional>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<plugins>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-compiler-plugin</artifactId>
+				<configuration>
+					<annotationProcessorPaths>
+						<path>
+							<groupId>org.projectlombok</groupId>
+							<artifactId>lombok</artifactId>
+						</path>
+					</annotationProcessorPaths>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.apache.maven.plugins</groupId>
+				<artifactId>maven-surefire-plugin</artifactId>
+				<configuration>
+					<!-- Surefire's default includes are *Test / Test* / *Tests / *TestCase, which
+					     silently skip the *IT classes - the ones that exercise the real schema and
+					     the security filter. They need a running local PostgreSQL; see
+					     src/test/resources/application-test.properties. -->
+					<includes>
+						<include>**/*Test.java</include>
+						<include>**/*IT.java</include>
+					</includes>
+					<!-- The users' zone, not the host's. Teaching dates are Kigali dates; running
+					     the suite in +02:00 is what lets a zone bug fail a test. -->
+					<argLine>-Duser.timezone=Africa/Kigali</argLine>
+				</configuration>
+			</plugin>
+			<plugin>
+				<groupId>org.springframework.boot</groupId>
+				<artifactId>spring-boot-maven-plugin</artifactId>
+				<configuration>
+					<!-- `mvn spring-boot:run` starts with the dev profile (demo seed, debug logging),
+					     so local development needs no -Dspring-boot.run.profiles flag. This setting
+					     belongs to the run goal only: the packaged jar ignores it, and production
+					     picks its profile from SPRING_PROFILES_ACTIVE as before. Override for one
+					     run with: mvn spring-boot:run -Dspring-boot.run.profiles=other -->
+					<profiles>
+						<profile>dev</profile>
+					</profiles>
+					<excludes>
+						<exclude>
+							<groupId>org.projectlombok</groupId>
+							<artifactId>lombok</artifactId>
+						</exclude>
+					</excludes>
+				</configuration>
+			</plugin>
+		</plugins>
+	</build>
+
+</project>

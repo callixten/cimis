@@ -1,0 +1,15 @@
+{
+  "name": "cimis",
+  "private": true,
+  "description": "Repo-root entry points only. Nothing is installed here; every script delegates.",
+  "scripts": {
+    "dev": "cd frontend && pnpm dev",
+    "dev:frontend": "cd frontend && pnpm dev",
+    "dev:backend": "cd backend && ./mvnw spring-boot:run",
+    "build": "cd frontend && pnpm build",
+    "lint": "cd frontend && pnpm lint",
+    "typecheck": "cd frontend && pnpm typecheck",
+    "test:backend": "cd backend && ./mvnw test"
+  },
+  "packageManager": "pnpm@11.7.0"
+}
