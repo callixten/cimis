@@ -10,7 +10,9 @@ import org.springframework.context.annotation.Configuration;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
 
+import rw.cimis.admin.service.SystemSettingCache;
 import rw.cimis.security.service.TokenValidationService;
+import rw.cimis.security.service.ViewAsScopeLookup;
 
 /**
  * In-process caches, sized and expired per cache.
@@ -31,6 +33,16 @@ public class CacheConfig {
         manager.registerCustomCache(TokenValidationService.CACHE, Caffeine.newBuilder()
                 .maximumSize(10_000)
                 .expireAfterWrite(60, TimeUnit.SECONDS)
+                .build());
+        // Evicted on every organisation edit; the TTL only bounds memory.
+        manager.registerCustomCache(ViewAsScopeLookup.CACHE, Caffeine.newBuilder()
+                .maximumSize(1_000)
+                .expireAfterWrite(10, TimeUnit.MINUTES)
+                .build());
+        // Two rows, evicted on every settings change.
+        manager.registerCustomCache(SystemSettingCache.CACHE, Caffeine.newBuilder()
+                .maximumSize(10)
+                .expireAfterWrite(10, TimeUnit.MINUTES)
                 .build());
         return manager;
     }

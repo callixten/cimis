@@ -15,14 +15,8 @@
 -- Every demo login's password is: Cimis@2026
 
 -- ------------------------------------------------------------------ organisation
-INSERT INTO district (id, code, name, province) VALUES
-    ('10000000-0000-0000-0000-000000000001', 'GAS', 'Gasabo', 'Kigali City'),
-    ('10000000-0000-0000-0000-000000000002', 'NYA', 'Nyarugenge', 'Kigali City');
-
-INSERT INTO sector (id, district_id, code, name) VALUES
-    ('20000000-0000-0000-0000-000000000001', '10000000-0000-0000-0000-000000000001', 'GAS-KCY', 'Kacyiru'),
-    ('20000000-0000-0000-0000-000000000002', '10000000-0000-0000-0000-000000000002', 'NYA-NYM', 'Nyamirambo');
-
+-- Provinces, districts and sectors are reference data (V3). The schools sit in Kacyiru
+-- (Gasabo, 20000000-...-01) and Nyamirambo (Nyarugenge, 20000000-...-02).
 INSERT INTO school (id, sector_id, code, name) VALUES
     ('30000000-0000-0000-0000-000000000001', '20000000-0000-0000-0000-000000000001', 'SCH-0001', 'GS Kacyiru'),
     ('30000000-0000-0000-0000-000000000002', '20000000-0000-0000-0000-000000000002', 'SCH-0002', 'GS Nyamirambo');

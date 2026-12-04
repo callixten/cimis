@@ -119,6 +119,6 @@ public class AuthService {
                 user.getRole().getDescription(), Boolean.TRUE.equals(user.getMustChangePassword()),
                 districtId, district == null ? null : district.getName(),
                 sectorId, sector == null ? null : sector.getName(),
-                user.getSchoolId(), school == null ? null : school.getName());
+                user.getSchoolId(), school == null ? null : school.getName(), null);
     }
 }

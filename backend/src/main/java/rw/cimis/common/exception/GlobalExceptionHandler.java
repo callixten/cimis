@@ -145,6 +145,44 @@ public class GlobalExceptionHandler {
         if (cause.contains("ck_teaching_record_periods")) {
             return "A lesson record must cover between 1 and 10 periods.";
         }
+        if (cause.contains("uq_district_code") || cause.contains("uq_sector_code")
+                || cause.contains("uq_school_code") || cause.contains("uq_grade_code")
+                || cause.contains("uq_subject_code") || cause.contains("uq_curriculum_version_code")) {
+            return "That code is already used. Choose another code.";
+        }
+        if (cause.contains("uq_district_name")) {
+            return "A district with that name already exists.";
+        }
+        if (cause.contains("uq_sector_name")) {
+            return "That district already has a sector with this name.";
+        }
+        if (cause.contains("uq_academic_year_name")) {
+            return "An academic year with that name already exists.";
+        }
+        if (cause.contains("uq_term")) {
+            return "That academic year already has a term with this number.";
+        }
+        if (cause.contains("uq_syllabus")) {
+            return "This curriculum version already has a syllabus for that grade and subject.";
+        }
+        if (cause.contains("uq_curriculum_unit")) {
+            return "This syllabus already has a unit with that number.";
+        }
+        if (cause.contains("uq_topic")) {
+            return "This unit already has a topic with that number.";
+        }
+        if (cause.contains("uq_learning_outcome")) {
+            return "This topic already has an outcome with that number.";
+        }
+        if (cause.contains("ck_term_no") || cause.contains("ck_topic_planned_term")) {
+            return "The term number must be 1, 2 or 3.";
+        }
+        if (cause.contains("_dates")) {
+            return "The end date must come after the start date.";
+        }
+        if (cause.contains("ck_app_user_scope")) {
+            return "The role and its district, sector or school do not match.";
+        }
         if (cause.contains("violates foreign key constraint")) {
             return "A referenced record does not exist, or is still referenced elsewhere.";
         }

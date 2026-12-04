@@ -37,6 +37,8 @@ public interface TopicRepository extends JpaRepository<Topic, UUID> {
             """, nativeQuery = true)
     boolean belongsToSyllabus(@Param("topicId") UUID topicId, @Param("syllabusId") UUID syllabusId);
 
+    List<Topic> findByUnitIdInOrderByTopicNo(java.util.Collection<UUID> unitIds);
+
     interface TopicView {
         UUID getTopicId();
 

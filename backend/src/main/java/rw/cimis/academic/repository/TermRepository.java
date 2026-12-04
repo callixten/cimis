@@ -24,4 +24,6 @@ public interface TermRepository extends JpaRepository<Term, UUID> {
                      t.endDate DESC
             """)
     List<Term> findOrderedForDay(@Param("day") LocalDate day);
+
+    List<Term> findByAcademicYearIdOrderByTermNo(UUID academicYearId);
 }

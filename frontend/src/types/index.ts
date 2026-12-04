@@ -11,6 +11,18 @@ export type Role =
   | 'HEAD_TEACHER'
   | 'TEACHER';
 
+export type OrgLevel = 'NATIONAL' | 'DISTRICT' | 'SECTOR' | 'SCHOOL';
+
+/** The level a System Administrator is viewing as (backend ViewAsDto). */
+export interface ViewAs {
+  level: OrgLevel;
+  /** Null for the national level. */
+  orgId: string | null;
+  orgName: string;
+  effectiveRole: Role;
+  effectiveRoleLabel: string;
+}
+
 export interface AuthUser {
   id: string;
   username: string;
@@ -24,6 +36,8 @@ export interface AuthUser {
   sectorName: string | null;
   schoolId: string | null;
   schoolName: string | null;
+  /** Set only while a System Administrator is viewing as another level. */
+  viewAs: ViewAs | null;
 }
 
 export interface ApiError {

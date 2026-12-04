@@ -10,14 +10,14 @@ import { useAuth } from '@/context/AuthContext';
  * teacher) reuses ProgressService per assignment and aggregates upward, scoped by OrgScopeService.
  */
 export function MonitorDashboard() {
-  const { user } = useAuth();
-  const scope = user?.districtName ?? user?.sectorName ?? 'National';
+  const { user, viewAs } = useAuth();
+  const scope = viewAs?.orgName ?? user?.districtName ?? user?.sectorName ?? 'National';
 
   return (
     <div className="space-y-4">
       <div>
         <h1 className="text-xl font-semibold text-slate-900">{scope} overview</h1>
-        <p className="text-sm text-slate-500">{user?.roleLabel}</p>
+        <p className="text-sm text-slate-500">{viewAs?.effectiveRoleLabel ?? user?.roleLabel}</p>
       </div>
       <Card>
         <CardHeader>

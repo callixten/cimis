@@ -9,8 +9,8 @@ import { useAuth } from '@/context/AuthContext';
 
 /** The phone's overflow: every destination not in the bottom bar. */
 export default function MorePage() {
-  const { user } = useAuth();
-  const items = navItemsFor(user?.role).filter((item) => !item.primary);
+  const { effectiveRole, isSystemAdmin } = useAuth();
+  const items = navItemsFor(effectiveRole, isSystemAdmin).filter((item) => !item.primary);
 
   return (
     <div className="space-y-4">

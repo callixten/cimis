@@ -13,4 +13,6 @@ import rw.cimis.common.domain.EEntityState;
 public interface CalendarBreakRepository extends JpaRepository<CalendarBreak, UUID> {
 
     List<CalendarBreak> findByTermIdAndState(UUID termId, EEntityState state);
+
+    List<CalendarBreak> findByTermIdOrderByStartDate(UUID termId);
 }

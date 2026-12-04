@@ -1,15 +1,21 @@
 package rw.cimis.security.repository;
 
+import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import rw.cimis.common.domain.EEntityState;
 import rw.cimis.security.domain.AppUser;
+import rw.cimis.security.domain.EUserRole;
 
 @Repository
 public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
@@ -36,4 +42,103 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
 
         Boolean getMustChangePassword();
     }
+
+    /**
+     * The admin account list. A user's district and sector are derived through their school or
+     * sector, so a district filter also finds that district's head teachers and teachers.
+     *
+     * <p>Filters are passed as text, '' meaning "any": a null UUID or enum parameter in a native
+     * query has no type PostgreSQL can infer.
+     */
+    String USER_VIEW_FROM = """
+            FROM app_user u
+            LEFT JOIN school sc ON sc.id = u.school_id
+            LEFT JOIN sector se ON se.id = COALESCE(sc.sector_id, u.sector_id)
+            LEFT JOIN district d ON d.id = COALESCE(se.district_id, u.district_id)
+            WHERE (:q = '' OR lower(u.username) LIKE :q OR lower(u.full_name) LIKE :q)
+              AND (:role = '' OR u.role = :role)
+              AND (:state = '' OR u.state = :state)
+              AND (:districtId = '' OR CAST(d.id AS text) = :districtId)
+              AND (:sectorId = '' OR CAST(se.id AS text) = :sectorId)
+              AND (:schoolId = '' OR CAST(sc.id AS text) = :schoolId)
+            """;
+
+    String USER_VIEW_SELECT = """
+            SELECT u.id AS id, u.username AS username, u.full_name AS fullName, u.email AS email,
+                   u.phone AS phone, u.role AS role, u.state AS state,
+                   u.must_change_password AS mustChangePassword, u.locked_until AS lockedUntil,
+                   u.last_login_at AS lastLoginAt,
+                   d.id AS districtId, d.name AS districtName, se.id AS sectorId, se.name AS sectorName,
+                   sc.id AS schoolId, sc.name AS schoolName
+            """;
+
+    @Query(value = USER_VIEW_SELECT + USER_VIEW_FROM + " ORDER BY lower(u.full_name), u.id",
+            countQuery = "SELECT count(*) " + USER_VIEW_FROM,
+            nativeQuery = true)
+    Page<UserView> search(@Param("q") String q, @Param("role") String role, @Param("state") String state,
+            @Param("districtId") String districtId, @Param("sectorId") String sectorId,
+            @Param("schoolId") String schoolId, Pageable pageable);
+
+    @Query(value = USER_VIEW_SELECT + """
+            FROM app_user u
+            LEFT JOIN school sc ON sc.id = u.school_id
+            LEFT JOIN sector se ON se.id = COALESCE(sc.sector_id, u.sector_id)
+            LEFT JOIN district d ON d.id = COALESCE(se.district_id, u.district_id)
+            WHERE u.id = :id
+            """, nativeQuery = true)
+    Optional<UserView> findUserView(@Param("id") UUID id);
+
+    interface UserView {
+        UUID getId();
+
+        String getUsername();
+
+        String getFullName();
+
+        String getEmail();
+
+        String getPhone();
+
+        String getRole();
+
+        String getState();
+
+        Boolean getMustChangePassword();
+
+        Instant getLockedUntil();
+
+        Instant getLastLoginAt();
+
+        UUID getDistrictId();
+
+        String getDistrictName();
+
+        UUID getSectorId();
+
+        String getSectorName();
+
+        UUID getSchoolId();
+
+        String getSchoolName();
+    }
+
+    @Query("""
+            SELECT u.role AS role, COUNT(u) AS users FROM AppUser u
+            WHERE u.state = rw.cimis.common.domain.EEntityState.ACTIVE
+            GROUP BY u.role
+            """)
+    List<RoleCount> countActiveByRole();
+
+    interface RoleCount {
+        EUserRole getRole();
+
+        Long getUsers();
+    }
+
+    long countByStateAndSchoolId(EEntityState state, UUID schoolId);
+
+    /** Signs out every account but one by invalidating the token version they carry. */
+    @Modifying
+    @Query("UPDATE AppUser u SET u.tokenVersion = u.tokenVersion + 1 WHERE u.id <> :keep")
+    int revokeAllExcept(@Param("keep") UUID keep);
 }

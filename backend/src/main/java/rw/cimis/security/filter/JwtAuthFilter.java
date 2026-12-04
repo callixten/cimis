@@ -25,6 +25,7 @@ import rw.cimis.security.model.CurrentUserContext;
 import rw.cimis.security.model.CurrentUserHolder;
 import rw.cimis.security.service.JwtService;
 import rw.cimis.security.service.TokenValidationService;
+import rw.cimis.security.service.ViewAsService;
 
 /**
  * Authentication and authorization for every request.
@@ -44,6 +45,8 @@ import rw.cimis.security.service.TokenValidationService;
  *   <li><b>Signature and expiry</b> verified with a pinned algorithm (see {@link JwtService}).
  *   <li><b>Revocation</b> - the token's version claim must still match the user's stored
  *       version, and the account must still be active.
+ *   <li><b>View-as</b> - a System Administrator's chosen level replaces role and scope outside
+ *       {@code /admin} and {@code /auth} (see {@link ViewAsService}); ignored for other roles.
  *   <li><b>Role check</b> against the route table, which denies anything it has no rule for.
  * </ol>
  *
@@ -61,6 +64,7 @@ public class JwtAuthFilter implements Filter {
     private final TokenValidationService tokenValidationService;
     private final RouteAuthorization routeAuthorization;
     private final SecurityProperties properties;
+    private final ViewAsService viewAsService;
 
     @Override
     public void doFilter(final ServletRequest servletRequest, final ServletResponse servletResponse,
@@ -131,14 +135,24 @@ public class JwtAuthFilter implements Filter {
                 return;
             }
 
-            if (!routeAuthorization.isAllowed(context.role(), method, path)) {
+            // A System Administrator viewing as a level takes that level's role and scope
+            // everywhere except the admin panel and the auth endpoints, which always see the real
+            // caller so the panel keeps working and the view can be ended.
+            final CurrentUserContext effective = routeAuthorization.keepsRealIdentity(path)
+                    ? context
+                    : viewAsService.fromRequest(context, request)
+                            .map(scope -> context.actingAs(scope.role(), scope.districtId(), scope.sectorId(),
+                                    scope.schoolId(), scope.label()))
+                            .orElse(context);
+
+            if (!routeAuthorization.isAllowed(effective.role(), method, path)) {
                 log.warn("[Security] - ROUTE_DENIED: user: {}, role: {}, {} {}",
-                        context.username(), context.role(), method, path);
+                        effective.username(), effective.role(), method, path);
                 deny(response, HttpStatus.FORBIDDEN, "You do not have permission to perform this action");
                 return;
             }
 
-            CurrentUserHolder.set(context);
+            CurrentUserHolder.set(effective);
             chain.doFilter(request, response);
         } finally {
             CurrentUserHolder.clear();

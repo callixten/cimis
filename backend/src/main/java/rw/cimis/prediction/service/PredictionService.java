@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
 import rw.cimis.academic.service.TeachingCalendar;
+import rw.cimis.admin.service.SettingsService;
 import rw.cimis.prediction.dto.ForecastDto;
 
 /**
@@ -16,11 +17,12 @@ import rw.cimis.prediction.dto.ForecastDto;
 @RequiredArgsConstructor
 public class PredictionService {
 
-    private final PredictionProperties properties;
+    /** The two knobs, editable at runtime; {@code app.progress.*} is the fallback. */
+    private final SettingsService settings;
 
     /** First day of the pace window: {@code paceWindowWeeks} teaching weeks back, not before term start. */
     public LocalDate paceWindowStart(final TeachingCalendar calendar, final LocalDate today) {
-        final LocalDate candidate = today.minusWeeks(properties.getPaceWindowWeeks()).plusDays(1);
+        final LocalDate candidate = today.minusWeeks(settings.paceWindowWeeks()).plusDays(1);
         return candidate.isBefore(calendar.termStart()) ? calendar.termStart() : candidate;
     }
 
@@ -31,7 +33,7 @@ public class PredictionService {
                 / (double) TeachingCalendar.DAYS_PER_WEEK;
         final CompletionForecaster.Result result = CompletionForecaster.forecast(plannedPeriods,
                 completedPeriods, recentPeriods, recentWeeks, calendar.remainingWeeks(today),
-                properties.getAtRiskMargin());
+                settings.atRiskMargin());
 
         final LocalDate forecastDate;
         if (result.remainingPeriods() == 0) {

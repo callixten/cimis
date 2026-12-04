@@ -26,6 +26,7 @@ public abstract class AbstractIntegrationTest {
     static {
         // Tests never call CimisApplication.main, so load .env (the datasource password) here.
         CimisApplication.loadDotenv();
+        TestDatabase.createIfMissing();
     }
 
     /** The day the demo seed's figures are computed for (Wed, week 12 of Term 1). */

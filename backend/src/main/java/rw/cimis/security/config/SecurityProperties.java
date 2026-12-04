@@ -37,6 +37,9 @@ public class SecurityProperties {
     public static class Cookie {
         private String name = "cimis_token";
 
+        /** Which level a System Administrator is viewing as. Honoured for that role only. */
+        private String viewAsName = "cimis_view_as";
+
         /** Must be true behind HTTPS; false only for plain-HTTP local development. */
         private boolean secure = false;
     }

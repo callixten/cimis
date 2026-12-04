@@ -13,14 +13,14 @@ import { usePendingRecords } from '@/hooks/rq/useTeachingRecords';
  * School-wide progress by class, subject and teacher is the next dashboard to build.
  */
 export function HeadTeacherDashboard() {
-  const { user } = useAuth();
+  const { user, viewAs } = useAuth();
   const pending = usePendingRecords(0);
   const unread = useUnreadCount();
 
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-xl font-semibold text-slate-900">{user?.schoolName}</h1>
+        <h1 className="text-xl font-semibold text-slate-900">{viewAs?.orgName ?? user?.schoolName}</h1>
         <p className="text-sm text-slate-500">Head Teacher / DOS overview</p>
       </div>
 

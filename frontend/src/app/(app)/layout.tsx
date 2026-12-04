@@ -8,6 +8,7 @@ import { ArrowLeft } from 'lucide-react';
 import { AppHeader } from '@/components/layout/AppHeader';
 import { AppSidebar } from '@/components/layout/AppSidebar';
 import { BottomNav } from '@/components/layout/BottomNav';
+import { ViewAsBanner } from '@/components/layout/ViewAsBanner';
 import { Spinner } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 
@@ -24,7 +25,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!loading && (!user || mustChangePassword)) router.replace('/login');
+    if (loading) return;
+    if (!user) router.replace('/login');
+    // A new or reset account holds a temporary password; the backend refuses everything else.
+    else if (mustChangePassword) router.replace('/change-password');
   }, [loading, user, mustChangePassword, router]);
 
   if (loading) {
@@ -41,6 +45,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <AppSidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <AppHeader />
+        <ViewAsBanner />
         {/* Bottom padding clears the fixed phone nav bar. */}
         <main className="flex-1 p-4 pb-20 sm:p-6 lg:pb-6">
           {pathname !== '/dashboard' ? (

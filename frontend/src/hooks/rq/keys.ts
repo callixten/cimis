@@ -1,4 +1,5 @@
 import type { DocumentType } from '@/types';
+import type { AuditFilters, OrgUnitFilters, OrgUnitKind, UserFilters } from '@/types/admin';
 
 /**
  * Query keys, in one place. Every parameter that changes a result is part of its key, and each
@@ -24,5 +25,30 @@ export const queryKeys = {
     all: ['notifications'] as const,
     list: (page: number) => ['notifications', 'list', page] as const,
     unread: ['notifications', 'unread'] as const,
+  },
+  admin: {
+    all: ['admin'] as const,
+    users: (filters: UserFilters, page: number) => ['admin', 'users', filters, page] as const,
+    usersAll: ['admin', 'users'] as const,
+    roles: ['admin', 'roles'] as const,
+    org: (level: OrgUnitKind, filters: OrgUnitFilters, page: number) =>
+      ['admin', 'org', level, filters, page] as const,
+    orgAll: ['admin', 'org'] as const,
+    lookup: (level: OrgUnitKind, parentId: string | undefined) =>
+      ['admin', 'lookup', level, parentId ?? null] as const,
+    lookupAll: ['admin', 'lookup'] as const,
+    academic: ['admin', 'academic'] as const,
+    years: ['admin', 'academic', 'years'] as const,
+    terms: (yearId: string) => ['admin', 'academic', 'terms', yearId] as const,
+    breaks: (termId: string) => ['admin', 'academic', 'breaks', termId] as const,
+    grades: ['admin', 'academic', 'grades'] as const,
+    subjects: ['admin', 'academic', 'subjects'] as const,
+    curriculum: ['admin', 'curriculum'] as const,
+    versions: ['admin', 'curriculum', 'versions'] as const,
+    syllabi: (versionId: string) => ['admin', 'curriculum', 'syllabi', versionId] as const,
+    tree: (syllabusId: string) => ['admin', 'curriculum', 'tree', syllabusId] as const,
+    settings: ['admin', 'settings'] as const,
+    status: ['admin', 'status'] as const,
+    audit: (filters: AuditFilters, page: number) => ['admin', 'audit', filters, page] as const,
   },
 };

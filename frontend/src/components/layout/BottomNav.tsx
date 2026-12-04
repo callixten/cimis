@@ -11,8 +11,8 @@ import { isCurrent, navItemsFor } from './nav-items';
 /** Thumb-reachable navigation for phones: the primary destinations, the rest behind More. */
 export function BottomNav() {
   const pathname = usePathname();
-  const { user } = useAuth();
-  const items = navItemsFor(user?.role);
+  const { effectiveRole, isSystemAdmin } = useAuth();
+  const items = navItemsFor(effectiveRole, isSystemAdmin);
   const primary = items.filter((item) => item.primary);
   const overflow = items.filter((item) => !item.primary);
   const overflowActive = overflow.some((item) => isCurrent(item, pathname));

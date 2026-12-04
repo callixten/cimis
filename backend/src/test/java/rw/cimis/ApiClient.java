@@ -40,13 +40,28 @@ public final class ApiClient {
         return call(HttpMethod.POST, path, token, json);
     }
 
+    public ResponseEntity<String> put(final String path, final String token, final String json) {
+        return call(HttpMethod.PUT, path, token, json);
+    }
+
     public ResponseEntity<String> call(final HttpMethod method, final String path, final String token,
             final String json) {
+        return call(method, path, token, null, json);
+    }
+
+    /** @param viewAs the {@code cimis_view_as} cookie value, e.g. {@code SCHOOL.<uuid>}; null for none */
+    public ResponseEntity<String> call(final HttpMethod method, final String path, final String token,
+            final String viewAs, final String json) {
         final HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
         if (token != null) {
             headers.setBearerAuth(token);
         }
+        if (viewAs != null) {
+            headers.add(HttpHeaders.COOKIE, VIEW_AS_COOKIE + "=" + viewAs);
+        }
         return rest.exchange(path, method, new HttpEntity<>(json, headers), String.class);
     }
+
+    public static final String VIEW_AS_COOKIE = "cimis_view_as";
 }

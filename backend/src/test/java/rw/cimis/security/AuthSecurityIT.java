@@ -101,6 +101,28 @@ class AuthSecurityIT extends AbstractIntegrationTest {
                 .isEqualTo(HttpStatus.FORBIDDEN);
     }
 
+    /** The view-as cookie changes only a SYSTEM_ADMIN token; planted on anyone else it grants nothing. */
+    @Test
+    void a_view_as_cookie_grants_nothing_to_other_roles() throws Exception {
+        final String kacyiru = "SCHOOL.30000000-0000-0000-0000-000000000001";
+        final String teacher = api.login(TEACHER);
+        assertThat(api.call(HttpMethod.GET, "/api/v1/teaching-records/pending", teacher, kacyiru, null)
+                .getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        assertThat(api.call(HttpMethod.GET, "/api/v1/admin/users", api.login("national"), "NATIONAL", null)
+                .getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+
+        // Another school's head teacher still sees only their own queue.
+        final var pending = api.call(HttpMethod.GET, "/api/v1/teaching-records/pending",
+                api.login("ht.nyamirambo"), kacyiru, null);
+        assertThat(pending.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(pending.getBody()).contains("\"totalElements\":0");
+
+        // Only the System Administrator may start one.
+        assertThat(api.post("/api/v1/admin/view-as", teacher,
+                "{\"level\":\"SCHOOL\",\"orgId\":\"30000000-0000-0000-0000-000000000001\"}").getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
     @Test
     void changing_the_password_revokes_existing_tokens() {
         final String old = api.login(TEACHER);

@@ -9,6 +9,7 @@ import lombok.RequiredArgsConstructor;
 import rw.cimis.security.filter.JwtAuthFilter;
 import rw.cimis.security.service.JwtService;
 import rw.cimis.security.service.TokenValidationService;
+import rw.cimis.security.service.ViewAsService;
 
 /**
  * Registers the authentication filter across the whole application.
@@ -25,11 +26,13 @@ public class FilterConfig {
     private final TokenValidationService tokenValidationService;
     private final RouteAuthorization routeAuthorization;
     private final SecurityProperties securityProperties;
+    private final ViewAsService viewAsService;
 
     @Bean
     public FilterRegistrationBean<JwtAuthFilter> jwtAuthFilterRegistration() {
         final FilterRegistrationBean<JwtAuthFilter> registration = new FilterRegistrationBean<>(
-                new JwtAuthFilter(jwtService, tokenValidationService, routeAuthorization, securityProperties));
+                new JwtAuthFilter(jwtService, tokenValidationService, routeAuthorization, securityProperties,
+                        viewAsService));
         registration.addUrlPatterns("/*");
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE);
         registration.setName("jwtAuthFilter");

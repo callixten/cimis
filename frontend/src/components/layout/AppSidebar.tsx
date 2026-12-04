@@ -12,8 +12,8 @@ import { NAV_SECTIONS, isCurrent, navItemsFor } from './nav-items';
 /** Persistent sidebar from `lg` up (Ikimina's layout). On smaller screens the bottom bar takes over. */
 export function AppSidebar() {
   const pathname = usePathname();
-  const { user } = useAuth();
-  const items = navItemsFor(user?.role);
+  const { user, effectiveRole, isSystemAdmin } = useAuth();
+  const items = navItemsFor(effectiveRole, isSystemAdmin);
   const unread = useUnreadCount(Boolean(user)).data ?? 0;
 
   return (

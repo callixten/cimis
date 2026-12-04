@@ -72,7 +72,14 @@ public class RouteAuthorization {
             new Rule("POST", "/api/v1/notifications/*/read", ANY_ROLE),
 
             // ------------------------------------------------------------ administration
+            // users, roles, org (districts/sectors/schools/lookup), academic (years, terms,
+            // breaks, grades, subjects), curriculum (versions, syllabi, units, topics,
+            // outcomes), settings, system (status, caches, sessions), audit, view-as.
+            // Always checked against the real role: see keepsRealIdentity.
             new Rule(null, "/api/v1/admin/**", SYSTEM_ADMIN));
+
+    /** Paths that always see the real caller, even while a System Administrator views as a level. */
+    private static final List<String> REAL_IDENTITY_PATTERNS = List.of("/api/v1/admin/**", "/api/v1/auth/**");
 
     /** Reachable while an account must still replace an administrator-set password. */
     private static final List<Route> PASSWORD_CHANGE_ROUTES = List.of(
@@ -88,6 +95,11 @@ public class RouteAuthorization {
 
     public boolean isAllowedWhilePasswordPending(final String method, final String path) {
         return PASSWORD_CHANGE_ROUTES.stream().anyMatch(route -> route.matches(matcher, method, path));
+    }
+
+    /** True for the admin panel and auth endpoints, where "view as" never applies. */
+    public boolean keepsRealIdentity(final String path) {
+        return REAL_IDENTITY_PATTERNS.stream().anyMatch(pattern -> matcher.match(pattern, path));
     }
 
     /**
