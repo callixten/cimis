@@ -3,6 +3,7 @@ package rw.cimis.admin.service;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
@@ -33,12 +34,15 @@ import rw.cimis.common.domain.BaseEntity;
 import rw.cimis.common.domain.EEntityState;
 import rw.cimis.common.exception.BusinessRuleException;
 import rw.cimis.common.exception.ResourceNotFoundException;
+import rw.cimis.curriculum.domain.Combination;
 import rw.cimis.curriculum.domain.CurriculumUnit;
 import rw.cimis.curriculum.domain.CurriculumVersion;
 import rw.cimis.curriculum.domain.LearningOutcome;
 import rw.cimis.curriculum.domain.Syllabus;
 import rw.cimis.curriculum.domain.Topic;
+import rw.cimis.curriculum.repository.CombinationRepository;
 import rw.cimis.curriculum.repository.CurriculumUnitRepository;
+import rw.cimis.curriculum.service.CombinationRules;
 import rw.cimis.curriculum.repository.CurriculumVersionRepository;
 import rw.cimis.curriculum.repository.LearningOutcomeRepository;
 import rw.cimis.curriculum.repository.SyllabusRepository;
@@ -67,6 +71,8 @@ public class AdminCurriculumService {
     private final LearningOutcomeRepository outcomeRepository;
     private final GradeRepository gradeRepository;
     private final SubjectRepository subjectRepository;
+    private final CombinationRepository combinationRepository;
+    private final CombinationRules combinationRules;
     private final AuditService auditService;
 
     // ---------------------------------------------------------------- reads
@@ -84,11 +90,14 @@ public class AdminCurriculumService {
                 .collect(Collectors.toMap(BaseEntity::getId, Function.identity()));
         final Map<UUID, Subject> subjects = subjectRepository.findAll().stream()
                 .collect(Collectors.toMap(BaseEntity::getId, Function.identity()));
+        final Map<UUID, String> combinations = combinationRepository.findAll().stream()
+                .collect(Collectors.toMap(BaseEntity::getId, Combination::getCode));
         return syllabusRepository.findByCurriculumVersionId(versionId).stream()
                 .sorted(Comparator.comparing((Syllabus s) -> grades.get(s.getGradeId()).getSortOrder())
                         .thenComparing(s -> subjects.get(s.getSubjectId()).getName()))
                 .map(s -> CurriculumMapper.toDto(s, grades.get(s.getGradeId()).getName(),
-                        subjects.get(s.getSubjectId()).getName()))
+                        subjects.get(s.getSubjectId()).getName(),
+                        s.getCombinationId() == null ? null : combinations.get(s.getCombinationId())))
                 .toList();
     }
 
@@ -134,20 +143,23 @@ public class AdminCurriculumService {
     @Transactional
     public SyllabusDto saveSyllabus(final CurrentUserContext caller, final UUID id, final SyllabusRequest r) {
         load(versionRepository.findById(r.curriculumVersionId()), "Curriculum version", r.curriculumVersionId());
-        load(gradeRepository.findById(r.gradeId()), "Grade", r.gradeId());
+        final Grade grade = load(gradeRepository.findById(r.gradeId()), "Grade", r.gradeId());
         load(subjectRepository.findById(r.subjectId()), "Subject", r.subjectId());
+        combinationRules.requireFits(r.combinationId(), grade);
         final Syllabus syllabus;
         if (id == null) {
             syllabus = new Syllabus();
             syllabus.setCurriculumVersionId(r.curriculumVersionId());
             syllabus.setGradeId(r.gradeId());
             syllabus.setSubjectId(r.subjectId());
+            syllabus.setCombinationId(r.combinationId());
         } else {
             syllabus = load(syllabusRepository.findById(id), "Syllabus", id);
             if (!syllabus.getCurriculumVersionId().equals(r.curriculumVersionId())
-                    || !syllabus.getGradeId().equals(r.gradeId()) || !syllabus.getSubjectId().equals(r.subjectId())) {
-                throw new BusinessRuleException(
-                        "A syllabus keeps its version, grade and subject. Create a new syllabus instead.");
+                    || !syllabus.getGradeId().equals(r.gradeId()) || !syllabus.getSubjectId().equals(r.subjectId())
+                    || !Objects.equals(syllabus.getCombinationId(), r.combinationId())) {
+                throw new BusinessRuleException("A syllabus keeps its version, grade, subject and combination. "
+                        + "Create a new syllabus instead.");
             }
         }
         syllabus.setPeriodsPerWeek(r.periodsPerWeek());
@@ -230,7 +242,9 @@ public class AdminCurriculumService {
     private SyllabusDto syllabusDto(final Syllabus s) {
         return CurriculumMapper.toDto(s,
                 gradeRepository.findById(s.getGradeId()).map(Grade::getName).orElse(null),
-                subjectRepository.findById(s.getSubjectId()).map(Subject::getName).orElse(null));
+                subjectRepository.findById(s.getSubjectId()).map(Subject::getName).orElse(null),
+                s.getCombinationId() == null ? null
+                        : combinationRepository.findById(s.getCombinationId()).map(Combination::getCode).orElse(null));
     }
 
     private void audit(final CurrentUserContext caller, final UUID existingId, final String action,

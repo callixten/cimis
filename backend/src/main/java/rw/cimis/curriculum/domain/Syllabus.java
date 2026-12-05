@@ -29,4 +29,8 @@ public class Syllabus extends BaseEntity {
 
     @Column(name = "periods_per_week", nullable = false)
     private Short periodsPerWeek;
+
+    /** Null: common to every class of the grade. Set: only classes following this combination. */
+    @Column(name = "combination_id")
+    private UUID combinationId;
 }

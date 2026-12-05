@@ -37,7 +37,13 @@ export interface FieldSpec {
   disabled?: boolean;
   /** Send a select's value as a number (e.g. a term number). */
   numeric?: boolean;
+  /** Show the field only when this holds; a hidden field is sent as null and never required. */
+  visibleIf?: (values: FormValues) => boolean;
+  /** A select whose choices depend on other fields; a value no longer offered is refused. */
+  optionsFor?: (values: FormValues) => SelectOption[];
 }
+
+const visible = (f: FieldSpec, values: FormValues) => !f.visibleIf || f.visibleIf(values);
 
 export type FormValues = Record<string, string>;
 export type SubmitValues = Record<string, string | number | null>;
@@ -51,7 +57,7 @@ function schemaFor(fields: FieldSpec[], check?: CrossCheck) {
   const shape: Record<string, z.ZodType<string>> = {};
   for (const f of fields) {
     let s = z.string().trim();
-    if (f.required) s = s.min(1, `${f.label} is required`);
+    if (f.required && !f.visibleIf) s = s.min(1, `${f.label} is required`);
     if (f.maxLength) s = s.max(f.maxLength, `Use at most ${f.maxLength} characters`);
     if (f.kind === 'password' && f.min) s = s.min(f.min, `Use at least ${f.min} characters`);
     let field: z.ZodType<string> = s;
@@ -64,7 +70,17 @@ function schemaFor(fields: FieldSpec[], check?: CrossCheck) {
     shape[f.name] = field;
   }
   return z.object(shape).superRefine((values, ctx) => {
-    const problem = check?.(values as FormValues);
+    const all = values as FormValues;
+    for (const f of fields) {
+      const v = all[f.name] ?? '';
+      if (!visible(f, all)) continue;
+      if (f.required && f.visibleIf && v === '') {
+        ctx.addIssue({ code: 'custom', path: [f.name], message: `${f.label} is required` });
+      } else if (v !== '' && f.optionsFor && !f.optionsFor(all).some((o) => o.value === v)) {
+        ctx.addIssue({ code: 'custom', path: [f.name], message: `Choose a ${f.label.toLowerCase()} from the list` });
+      }
+    }
+    const problem = check?.(all);
     if (problem) ctx.addIssue({ code: 'custom', path: [problem.field], message: problem.message });
   });
 }
@@ -73,7 +89,7 @@ function schemaFor(fields: FieldSpec[], check?: CrossCheck) {
 function toBody(fields: FieldSpec[], values: FormValues): SubmitValues {
   const body: SubmitValues = {};
   for (const f of fields) {
-    const v = (values[f.name] ?? '').trim();
+    const v = visible(f, values) ? (values[f.name] ?? '').trim() : '';
     body[f.name] = v === '' ? null : f.kind === 'number' || f.numeric ? Number(v) : v;
   }
   return body;
@@ -123,6 +139,7 @@ function FormBody({
   const {
     register,
     control,
+    watch,
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
@@ -141,9 +158,13 @@ function FormBody({
     }
   };
 
+  // Re-render on every change so dependent fields (visibleIf, optionsFor) follow their inputs.
+  const values = watch();
+
   return (
     <form onSubmit={handleSubmit(submit)} noValidate className="space-y-4">
       {fields.map((f) => {
+        if (!visible(f, values)) return null;
         const id = `field-${f.name}`;
         const kind = f.kind ?? 'text';
         return (
@@ -157,7 +178,7 @@ function FormBody({
                 control={control}
                 name={f.name}
                 id={id}
-                options={f.options ?? []}
+                options={f.optionsFor ? f.optionsFor(values) : (f.options ?? [])}
                 placeholder={f.placeholder}
                 disabled={f.disabled}
               />

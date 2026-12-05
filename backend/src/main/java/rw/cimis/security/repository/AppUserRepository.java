@@ -137,6 +137,22 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
 
     long countByStateAndSchoolId(EEntityState state, UUID schoolId);
 
+    /** A school's staff (Head Teacher, DOS, teachers), filtered by text and position. */
+    @Query("""
+            SELECT u FROM AppUser u
+            WHERE u.schoolId = :schoolId
+              AND u.position IN :positions
+              AND (:q = '' OR LOWER(u.fullName) LIKE :q OR LOWER(u.username) LIKE :q)
+            ORDER BY LOWER(u.fullName), u.id
+            """)
+    Page<AppUser> findStaff(@Param("schoolId") UUID schoolId,
+            @Param("positions") java.util.Collection<rw.cimis.security.domain.EStaffPosition> positions,
+            @Param("q") String q, Pageable pageable);
+
+    /** Active staff of a school for pickers and the profile. Bounded by one school's staff. */
+    List<AppUser> findBySchoolIdAndStateAndPositionInOrderByFullNameAsc(UUID schoolId, EEntityState state,
+            java.util.Collection<rw.cimis.security.domain.EStaffPosition> positions);
+
     /** Signs out every account but one by invalidating the token version they carry. */
     @Modifying
     @Query("UPDATE AppUser u SET u.tokenVersion = u.tokenVersion + 1 WHERE u.id <> :keep")

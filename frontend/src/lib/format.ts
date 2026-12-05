@@ -24,10 +24,22 @@ export function weeks(value: number | null | undefined): string {
 }
 
 export const LEVEL_BAND_LABEL: Record<LevelBand, string> = {
+  NURSERY: 'Nursery',
   P1_P3: 'P1–P3',
   P4_P6: 'P4–P6',
   S1_S3: 'S1–S3',
   S4_S6: 'S4–S6',
+  TVET: 'TVET',
+};
+
+/** The built-in level each band belongs to (by level code); a level an administrator adds takes any band. */
+export const BAND_LEVEL_CODE: Record<LevelBand, string> = {
+  NURSERY: 'NURSERY',
+  P1_P3: 'PRIMARY',
+  P4_P6: 'PRIMARY',
+  S1_S3: 'O_LEVEL',
+  S4_S6: 'A_LEVEL',
+  TVET: 'TVET',
 };
 
 export const PROGRESS_LABEL: Record<ProgressStatus, string> = {

@@ -58,7 +58,7 @@ export interface Page<T> {
   last: boolean;
 }
 
-export type LevelBand = 'P1_P3' | 'P4_P6' | 'S1_S3' | 'S4_S6';
+export type LevelBand = 'NURSERY' | 'P1_P3' | 'P4_P6' | 'S1_S3' | 'S4_S6' | 'TVET';
 export type ProgressStatus = 'ON_TRACK' | 'AT_RISK' | 'BEHIND';
 export type TopicStatus = 'COMPLETED' | 'IN_PROGRESS' | 'NOT_STARTED';
 export type Severity = 'URGENT' | 'WARNING' | 'INFO' | 'SUCCESS';

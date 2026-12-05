@@ -31,8 +31,9 @@ public final class AcademicMapper {
                 b.isActive());
     }
 
-    public static GradeDto toDto(final Grade g) {
-        return new GradeDto(g.getId(), g.getCode(), g.getName(), g.getLevelBand(), g.getSortOrder(), g.isActive());
+    public static GradeDto toDto(final Grade g, final String levelName) {
+        return new GradeDto(g.getId(), g.getCode(), g.getName(), g.getLevelId(), levelName, g.getLevelBand(),
+                g.getSortOrder(), g.isActive());
     }
 
     public static SubjectDto toDto(final Subject s) {

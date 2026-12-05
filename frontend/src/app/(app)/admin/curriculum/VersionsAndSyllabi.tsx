@@ -5,7 +5,9 @@ import { FormDialog, type FieldSpec } from '@/components/admin/FormDialog';
 import { useEditor } from '@/components/admin/useEditor';
 import { Badge, statusTone } from '@/components/ui';
 import {
+  useCombinations,
   useGrades,
+  useLevels,
   useSaveCurriculum,
   useSetCurriculumActive,
   useSubjects,
@@ -51,6 +53,9 @@ export function VersionsAndSyllabi({
   const toggle = useSetCurriculumActive();
   const version = useEditor<CurriculumVersion>();
   const syllabus = useEditor<Syllabus>();
+  const combinations = useCombinations();
+  const levels = useLevels();
+  const levelOf = (gradeId: string) => grades.data?.find((g) => g.id === gradeId)?.levelId;
 
   const syllabusFields: FieldSpec[] = [
     {
@@ -68,6 +73,19 @@ export function VersionsAndSyllabi({
       required: true,
       disabled: Boolean(syllabus.row),
       options: (subjects.data ?? []).filter((s) => s.active).map((s) => ({ value: s.id, label: s.name })),
+    },
+    {
+      name: 'combinationId',
+      label: 'Combination',
+      kind: 'select',
+      disabled: Boolean(syllabus.row),
+      visibleIf: (v) => Boolean(levels.data?.find((l) => l.id === levelOf(v.gradeId))?.hasCombinations),
+      optionsFor: (v) =>
+        (combinations.data ?? [])
+          .filter((c) => c.active && c.levelId === levelOf(v.gradeId))
+          .map((c) => ({ value: c.id, label: `${c.code} · ${c.name}`, hint: c.pathwayName ?? undefined })),
+      placeholder: 'Common to all classes of the grade',
+      hint: 'Leave empty for a course every class of the grade takes (e.g. English); choose one for a combination subject.',
     },
     { name: 'periodsPerWeek', label: 'Periods per week', kind: 'number', required: true, min: 1, max: 20 },
   ];
@@ -106,6 +124,10 @@ export function VersionsAndSyllabi({
           columns={[
             { header: 'Grade', cell: (s) => s.gradeName },
             { header: 'Subject', cell: (s) => <span className="font-medium text-slate-900">{s.subjectName}</span> },
+            {
+              header: 'Combination',
+              cell: (s) => (s.combinationCode ? <Badge>{s.combinationCode}</Badge> : <span className="text-slate-400">Common</span>),
+            },
             { header: 'Periods / week', cell: (s) => s.periodsPerWeek, numeric: true },
           ]}
           nameOf={(s) => `${s.gradeName} ${s.subjectName}`}

@@ -7,7 +7,14 @@ import {
   CalendarRange,
   ClipboardCheck,
   FileText,
+  GitFork,
+  GraduationCap,
   KeyRound,
+  Layers,
+  Network,
+  School,
+  Settings2,
+  UserRound,
   LayoutDashboard,
   Library,
   PencilLine,
@@ -59,6 +66,12 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/assessments', label: 'Assessment Planner', short: 'Assess', icon: ClipboardCheck, section: 'planning', roles: ['TEACHER'] },
 
   { href: '/validation', label: 'Validate lessons', short: 'Validate', icon: ShieldCheck, section: 'school', roles: ['HEAD_TEACHER'], primary: true },
+  { href: '/school/profile', label: 'School profile', short: 'Profile', icon: School, section: 'school', roles: ['HEAD_TEACHER'], description: 'Name, contacts, ownership, levels, motto and logo' },
+  { href: '/school/teachers', label: 'Teachers', short: 'Teachers', icon: UserRound, section: 'school', roles: ['HEAD_TEACHER'], description: 'Register teachers and the DOS, reset passwords' },
+  { href: '/school/combinations', label: 'Combinations & pathways', short: 'Combinations', icon: GitFork, section: 'school', roles: ['HEAD_TEACHER'], description: 'The A-Level combinations and TVET trades your school offers' },
+  { href: '/school/classes', label: 'Classes', short: 'Classes', icon: Layers, section: 'school', roles: ['HEAD_TEACHER'], description: 'The classes (streams) of each academic year' },
+  { href: '/school/students', label: 'Students', short: 'Students', icon: GraduationCap, section: 'school', roles: ['HEAD_TEACHER'], description: 'Register students and place them in classes' },
+  { href: '/school/courses', label: 'Course allocation', short: 'Courses', icon: Network, section: 'school', roles: ['HEAD_TEACHER'], description: 'Which teacher teaches each course of each class' },
 
   { href: '/notifications', label: 'Notifications', short: 'Alerts', icon: Bell, section: 'alerts', roles: 'all', primary: true, unreadBadge: true },
 ];
@@ -70,9 +83,10 @@ export const NAV_ITEMS: NavItem[] = [
 export const ADMIN_NAV_ITEMS: NavItem[] = [
   { href: '/admin/users', label: 'Accounts', short: 'Accounts', icon: Users, section: 'admin', roles: ['SYSTEM_ADMIN'], description: 'Create accounts, assign roles and scope, reset passwords' },
   { href: '/admin/roles', label: 'Roles', short: 'Roles', icon: KeyRound, section: 'admin', roles: ['SYSTEM_ADMIN'], description: 'What each role does and how many people hold it' },
-  { href: '/admin/organisation', label: 'Organisation', short: 'Org', icon: Building2, section: 'admin', roles: ['SYSTEM_ADMIN'], description: 'Districts, sectors and schools' },
-  { href: '/admin/calendar', label: 'Academic calendar', short: 'Calendar', icon: CalendarRange, section: 'admin', roles: ['SYSTEM_ADMIN'], description: 'Academic years, terms, breaks, grades and subjects' },
-  { href: '/admin/curriculum', label: 'Curriculum data', short: 'Curriculum', icon: Library, section: 'admin', roles: ['SYSTEM_ADMIN'], description: 'Versions, syllabi, units, topics and learning outcomes' },
+  { href: '/admin/organisation', label: 'Organisation', short: 'Org', icon: Building2, section: 'admin', roles: ['SYSTEM_ADMIN', 'NATIONAL_ADMIN'], description: 'Districts, sectors and schools' },
+  { href: '/admin/academic-settings', label: 'Academic settings', short: 'Academics', icon: Settings2, section: 'admin', roles: ['SYSTEM_ADMIN', 'NATIONAL_ADMIN'], description: 'Levels, grades, subjects, pathways and combinations' },
+  { href: '/admin/calendar', label: 'Academic calendar', short: 'Calendar', icon: CalendarRange, section: 'admin', roles: ['SYSTEM_ADMIN', 'NATIONAL_ADMIN'], description: 'Academic years, terms and breaks' },
+  { href: '/admin/curriculum', label: 'Curriculum data', short: 'Curriculum', icon: Library, section: 'admin', roles: ['SYSTEM_ADMIN', 'NATIONAL_ADMIN'], description: 'Versions, syllabi, units, topics and learning outcomes' },
   { href: '/admin/settings', label: 'Configuration', short: 'Config', icon: SlidersHorizontal, section: 'admin', roles: ['SYSTEM_ADMIN'], description: 'Forecast settings and runtime facts' },
   { href: '/admin/system', label: 'System & audit', short: 'System', icon: Activity, section: 'admin', roles: ['SYSTEM_ADMIN'], description: 'Health, caches, sessions and the audit log' },
 ];
@@ -84,7 +98,9 @@ export const ADMIN_NAV_ITEMS: NavItem[] = [
 export function navItemsFor(role: Role | undefined, isSystemAdmin = false): NavItem[] {
   if (!role) return [];
   const own = NAV_ITEMS.filter((item) => item.roles === 'all' || item.roles.includes(role));
-  return isSystemAdmin ? [...own, ...ADMIN_NAV_ITEMS] : own;
+  if (isSystemAdmin) return [...own, ...ADMIN_NAV_ITEMS];
+  // The National Administrator also keeps the organisation, calendar and curriculum screens.
+  return [...own, ...ADMIN_NAV_ITEMS.filter((item) => item.roles !== 'all' && item.roles.includes(role))];
 }
 
 export function isCurrent(item: NavItem, pathname: string): boolean {

@@ -29,4 +29,8 @@ public class ClassGroup extends BaseEntity {
 
     @Column(name = "name", nullable = false, length = 40)
     private String name;
+
+    /** The combination an A-Level or TVET class follows; null at the other levels. */
+    @Column(name = "combination_id")
+    private UUID combinationId;
 }

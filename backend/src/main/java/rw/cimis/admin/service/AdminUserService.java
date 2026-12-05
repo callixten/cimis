@@ -29,8 +29,8 @@ import rw.cimis.security.domain.AppUser;
 import rw.cimis.security.domain.EUserRole;
 import rw.cimis.security.model.CurrentUserContext;
 import rw.cimis.security.repository.AppUserRepository;
-import rw.cimis.security.service.PasswordService;
-import rw.cimis.security.service.TokenValidationService;
+import rw.cimis.security.domain.EStaffPosition;
+import rw.cimis.security.service.AccountOps;
 
 /**
  * Accounts and role assignment.
@@ -56,8 +56,7 @@ public class AdminUserService {
     private final DistrictRepository districtRepository;
     private final SectorRepository sectorRepository;
     private final SchoolRepository schoolRepository;
-    private final PasswordService passwordService;
-    private final TokenValidationService tokenValidationService;
+    private final AccountOps accountOps;
     private final AuditService auditService;
 
     @Transactional(readOnly = true)
@@ -87,13 +86,7 @@ public class AdminUserService {
 
     @Transactional
     public AdminUserDto create(final CurrentUserContext caller, final CreateUserRequest request) {
-        if (userRepository.findByUsernameIgnoreCase(request.username().trim()).isPresent()) {
-            throw new BusinessRuleException("That username is already taken.");
-        }
-        final AppUser user = new AppUser();
-        user.setUsername(request.username().trim());
-        user.setPasswordHash(passwordService.hash(request.temporaryPassword()));
-        user.setMustChangePassword(Boolean.TRUE);
+        final AppUser user = accountOps.newAccount(request.username(), request.temporaryPassword());
         applyProfile(user, request.fullName(), request.email(), request.phone());
         applyScope(user, request.role(), request.districtId(), request.sectorId(), request.schoolId());
         userRepository.saveAndFlush(user);
@@ -131,11 +124,7 @@ public class AdminUserService {
     @Transactional
     public AdminUserDto resetPassword(final CurrentUserContext caller, final UUID id, final String temporaryPassword) {
         final AppUser user = load(id);
-        user.setPasswordHash(passwordService.hash(temporaryPassword));
-        user.setMustChangePassword(Boolean.TRUE);
-        user.setFailedLoginCount((short) 0);
-        user.setLockedUntil(null);
-        revokeSessions(user);
+        accountOps.resetPassword(user, temporaryPassword);
         userRepository.saveAndFlush(user);
         auditService.record(caller.userId(), "USER_PASSWORD_RESET", "app_user", id, null);
         return view(id);
@@ -176,6 +165,10 @@ public class AdminUserService {
      */
     private void applyScope(final AppUser user, final EUserRole role, final UUID districtId, final UUID sectorId,
             final UUID schoolId) {
+        if (user.getRole() != role) {
+            // A school account keeps its position (e.g. DOS) unless the role itself changes.
+            user.setPosition(EStaffPosition.defaultFor(role));
+        }
         user.setRole(role);
         user.setDistrictId(null);
         user.setSectorId(null);
@@ -205,8 +198,7 @@ public class AdminUserService {
     }
 
     private void revokeSessions(final AppUser user) {
-        user.setTokenVersion(user.getTokenVersion() + 1);
-        tokenValidationService.invalidateAll();
+        accountOps.revokeSessions(user);
     }
 
     private AppUser load(final UUID id) {

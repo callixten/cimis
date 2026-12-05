@@ -55,6 +55,11 @@ public class AppUser extends BaseEntity {
     @Column(name = "school_id")
     private UUID schoolId;
 
+    /** Head Teacher, DOS or Teacher; null for every role above the school. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "position", length = 24)
+    private EStaffPosition position;
+
     /** Bumped to revoke every token this user holds. */
     @Column(name = "token_version", nullable = false)
     private Integer tokenVersion = 0;

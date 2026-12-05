@@ -1,5 +1,7 @@
 package rw.cimis.academic.domain;
 
+import java.util.UUID;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -9,7 +11,7 @@ import lombok.Getter;
 import lombok.Setter;
 import rw.cimis.common.domain.BaseEntity;
 
-/** P1..P6, S1..S6. */
+/** P1..P6, S1..S6, or any grade an administrator adds; belongs to one education level. */
 @Entity
 @Table(name = "grade")
 @Getter
@@ -30,4 +32,7 @@ public class Grade extends BaseEntity {
 
     @Column(name = "sort_order", nullable = false)
     private Short sortOrder;
+
+    @Column(name = "level_id", nullable = false)
+    private UUID levelId;
 }

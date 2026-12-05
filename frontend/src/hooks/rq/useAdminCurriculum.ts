@@ -26,12 +26,24 @@ export function useBreaks(termId: string | undefined) {
   });
 }
 
+export function useLevels() {
+  return useQuery({ queryKey: queryKeys.admin.levels, queryFn: adminAcademicApi.levels });
+}
+
 export function useGrades() {
   return useQuery({ queryKey: queryKeys.admin.grades, queryFn: adminAcademicApi.grades });
 }
 
 export function useSubjects() {
   return useQuery({ queryKey: queryKeys.admin.subjects, queryFn: adminAcademicApi.subjects });
+}
+
+export function usePathways() {
+  return useQuery({ queryKey: queryKeys.admin.pathways, queryFn: adminAcademicApi.pathways });
+}
+
+export function useCombinations() {
+  return useQuery({ queryKey: queryKeys.admin.combinations, queryFn: adminAcademicApi.combinations });
 }
 
 // ---------------------------------------------------------------- curriculum

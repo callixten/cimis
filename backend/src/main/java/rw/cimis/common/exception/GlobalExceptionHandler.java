@@ -139,6 +139,21 @@ public class GlobalExceptionHandler {
         if (cause.contains("uq_app_user_username")) {
             return "That username is already taken.";
         }
+        if (cause.contains("uq_class_group")) {
+            return "Your school already has a class with that name in this academic year.";
+        }
+        if (cause.contains("uq_student_code")) {
+            return "Another student of your school already has that student code.";
+        }
+        if (cause.contains("uq_enrollment_student_year")) {
+            return "That student is already in a class this academic year.";
+        }
+        if (cause.contains("ck_school_logo")) {
+            return "Upload the logo as a PNG or JPEG image of at most 512 KB.";
+        }
+        if (cause.contains("ck_app_user_position")) {
+            return "That position does not match the account's role.";
+        }
         if (cause.contains("uq_assignment_class_syllabus")) {
             return "That class already has a teacher assigned for this subject.";
         }
@@ -161,6 +176,18 @@ public class GlobalExceptionHandler {
         }
         if (cause.contains("uq_term")) {
             return "That academic year already has a term with this number.";
+        }
+        if (cause.contains("uq_syllabus_combination")) {
+            return "This curriculum version already has a syllabus for that grade, subject and combination.";
+        }
+        if (cause.contains("uq_pathway_code") || cause.contains("uq_combination_code")) {
+            return "That code is already used. Choose another code.";
+        }
+        if (cause.contains("uq_school_combination")) {
+            return "Your school already offers that combination.";
+        }
+        if (cause.contains("ck_grade_level_band") || cause.contains("ck_pathway_level")) {
+            return "Choose one of the listed levels.";
         }
         if (cause.contains("uq_syllabus")) {
             return "This curriculum version already has a syllabus for that grade and subject.";

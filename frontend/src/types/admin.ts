@@ -127,8 +127,45 @@ export interface Grade {
   id: string;
   code: string;
   name: string;
+  levelId: string;
+  levelName: string;
   levelBand: LevelBand;
   sortOrder: number;
+  active: boolean;
+}
+
+/** An education level; with combinations, each of its classes follows one. */
+export interface Level {
+  id: string;
+  code: string;
+  name: string;
+  sortOrder: number;
+  hasCombinations: boolean;
+  grades: number;
+  pathways: number;
+  schools: number;
+  active: boolean;
+}
+
+export interface Pathway {
+  id: string;
+  code: string;
+  name: string;
+  levelId: string;
+  levelName: string;
+  sortOrder: number;
+  combinations: number;
+  active: boolean;
+}
+
+export interface Combination {
+  id: string;
+  pathwayId: string;
+  pathwayName: string | null;
+  levelId: string | null;
+  levelName: string | null;
+  code: string;
+  name: string;
   active: boolean;
 }
 
@@ -139,7 +176,15 @@ export interface Subject {
   active: boolean;
 }
 
-export type AcademicKind = 'years' | 'terms' | 'breaks' | 'grades' | 'subjects';
+export type AcademicKind =
+  | 'years'
+  | 'terms'
+  | 'breaks'
+  | 'levels'
+  | 'grades'
+  | 'subjects'
+  | 'pathways'
+  | 'combinations';
 export type CurriculumKind = 'versions' | 'syllabi' | 'units' | 'topics' | 'outcomes';
 
 export interface CurriculumVersion {
@@ -159,6 +204,9 @@ export interface Syllabus {
   subjectId: string;
   subjectName: string;
   periodsPerWeek: number;
+  /** Null: common to every class of the grade. */
+  combinationId: string | null;
+  combinationCode: string | null;
   active: boolean;
 }
 

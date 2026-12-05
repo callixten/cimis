@@ -36,6 +36,9 @@ public class RouteAuthorization {
     private static final Set<EUserRole> TEACHER = EnumSet.of(EUserRole.TEACHER);
     private static final Set<EUserRole> HEAD_TEACHER = EnumSet.of(EUserRole.HEAD_TEACHER);
     private static final Set<EUserRole> SYSTEM_ADMIN = EnumSet.of(EUserRole.SYSTEM_ADMIN);
+    /** Schools and courses are created by the National Administrator as well as the System Administrator. */
+    private static final Set<EUserRole> CURRICULUM_ADMINS = EnumSet.of(EUserRole.SYSTEM_ADMIN,
+            EUserRole.NATIONAL_ADMIN);
 
     /** Reachable without a token. Kept deliberately short. */
     private static final List<Route> PUBLIC_ROUTES = List.of(
@@ -71,7 +74,16 @@ public class RouteAuthorization {
             new Rule("GET", "/api/v1/notifications/unread-count", ANY_ROLE),
             new Rule("POST", "/api/v1/notifications/*/read", ANY_ROLE),
 
+            // ------------------------------------------------------------ school management
+            // A Head Teacher / DOS runs their own school: profile, staff, classes, students and
+            // course allocation. No endpoint takes a school id; it comes from the token.
+            new Rule(null, "/api/v1/school/**", HEAD_TEACHER),
+
             // ------------------------------------------------------------ administration
+            // Organisation, academic calendar and curriculum are also the National Administrator's.
+            new Rule(null, "/api/v1/admin/org/**", CURRICULUM_ADMINS),
+            new Rule(null, "/api/v1/admin/academic/**", CURRICULUM_ADMINS),
+            new Rule(null, "/api/v1/admin/curriculum/**", CURRICULUM_ADMINS),
             // users, roles, org (districts/sectors/schools/lookup), academic (years, terms,
             // breaks, grades, subjects), curriculum (versions, syllabi, units, topics,
             // outcomes), settings, system (status, caches, sessions), audit, view-as.

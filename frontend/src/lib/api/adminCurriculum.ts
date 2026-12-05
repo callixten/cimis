@@ -3,10 +3,13 @@ import type {
   AcademicKind,
   AcademicYear,
   CalendarBreak,
+  Combination,
   CurriculumKind,
   CurriculumVersion,
   Grade,
+  Level,
   Outcome,
+  Pathway,
   Subject,
   Syllabus,
   SyllabusTree,
@@ -25,8 +28,11 @@ export const adminAcademicApi = {
   terms: (yearId: string) => client.get<Term[]>(`/admin/academic/years/${yearId}/terms`).then((r) => r.data),
   breaks: (termId: string) =>
     client.get<CalendarBreak[]>(`/admin/academic/terms/${termId}/breaks`).then((r) => r.data),
+  levels: () => client.get<Level[]>('/admin/academic/levels').then((r) => r.data),
   grades: () => client.get<Grade[]>('/admin/academic/grades').then((r) => r.data),
   subjects: () => client.get<Subject[]>('/admin/academic/subjects').then((r) => r.data),
+  pathways: () => client.get<Pathway[]>('/admin/academic/pathways').then((r) => r.data),
+  combinations: () => client.get<Combination[]>('/admin/academic/combinations').then((r) => r.data),
   save: <T>(kind: AcademicKind, id: string | undefined, body: unknown) =>
     save<T>(`/admin/academic/${kind}`, id, body),
   setActive: (kind: AcademicKind, id: string, active: boolean) =>

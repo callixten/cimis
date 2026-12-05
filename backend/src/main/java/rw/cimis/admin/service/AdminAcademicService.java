@@ -1,8 +1,13 @@
 package rw.cimis.admin.service;
 
 import java.time.LocalDate;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,11 +15,14 @@ import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import rw.cimis.academic.domain.AcademicYear;
 import rw.cimis.academic.domain.CalendarBreak;
+import rw.cimis.academic.domain.ELevelBand;
+import rw.cimis.academic.domain.EducationLevel;
 import rw.cimis.academic.domain.Grade;
 import rw.cimis.academic.domain.Subject;
 import rw.cimis.academic.domain.Term;
 import rw.cimis.academic.repository.AcademicYearRepository;
 import rw.cimis.academic.repository.CalendarBreakRepository;
+import rw.cimis.academic.repository.EducationLevelRepository;
 import rw.cimis.academic.repository.GradeRepository;
 import rw.cimis.academic.repository.SubjectRepository;
 import rw.cimis.academic.repository.TermRepository;
@@ -58,6 +66,7 @@ public class AdminAcademicService {
     private final CalendarBreakRepository breakRepository;
     private final GradeRepository gradeRepository;
     private final SubjectRepository subjectRepository;
+    private final EducationLevelRepository levelRepository;
     private final AuditService auditService;
 
     // ---------------------------------------------------------------- reads
@@ -80,7 +89,12 @@ public class AdminAcademicService {
 
     @Transactional(readOnly = true)
     public List<GradeDto> grades() {
-        return gradeRepository.findAllByOrderBySortOrderAscCodeAsc().stream().map(AcademicMapper::toDto).toList();
+        final Map<UUID, EducationLevel> levels = levelRepository.findAll().stream()
+                .collect(Collectors.toMap(BaseEntity::getId, Function.identity()));
+        final Comparator<Grade> byLevel = Comparator.comparing(g -> levels.get(g.getLevelId()).getSortOrder());
+        return gradeRepository.findAllByOrderBySortOrderAscCodeAsc().stream()
+                .sorted(byLevel.thenComparing(Grade::getSortOrder).thenComparing(Grade::getCode))
+                .map(g -> AcademicMapper.toDto(g, levels.get(g.getLevelId()).getName())).toList();
     }
 
     @Transactional(readOnly = true)
@@ -148,13 +162,19 @@ public class AdminAcademicService {
     @Transactional
     public GradeDto saveGrade(final CurrentUserContext caller, final UUID id, final GradeRequest r) {
         final Grade grade = id == null ? new Grade() : load(gradeRepository.findById(id), "Grade", id);
+        final EducationLevel level = load(levelRepository.findById(r.levelId()), "Level", r.levelId());
+        if (!level.isActive() && !level.getId().equals(grade.getLevelId())) {
+            throw new BusinessRuleException(level.getName() + " has been retired. Choose an active level.");
+        }
+        requireBandFits(r.levelBand(), level);
+        grade.setLevelId(level.getId());
         grade.setCode(r.code().trim().toUpperCase());
         grade.setName(r.name().trim());
         grade.setLevelBand(r.levelBand());
         grade.setSortOrder(r.sortOrder());
         gradeRepository.saveAndFlush(grade);
         audit(caller, id, "GRADE", "grade", grade.getId(), grade.getCode());
-        return AcademicMapper.toDto(grade);
+        return AcademicMapper.toDto(grade, level.getName());
     }
 
     @Transactional
@@ -188,6 +208,18 @@ public class AdminAcademicService {
         };
         auditService.record(caller.userId(), table.toUpperCase() + (active ? "_ACTIVATED" : "_DEACTIVATED"), table,
                 id, null);
+    }
+
+    /**
+     * A built-in level (one some band names) takes only its own bands, e.g. Primary takes P1-P3
+     * and P4-P6. A level an administrator added has no bands of its own and takes any.
+     */
+    private static void requireBandFits(final ELevelBand band, final EducationLevel level) {
+        final boolean builtIn = Arrays.stream(ELevelBand.values()).anyMatch(b -> b.levelCode().equals(level.getCode()));
+        if (builtIn && !band.levelCode().equals(level.getCode())) {
+            throw new BusinessRuleException("The " + band.getLabel() + " band is not part of " + level.getName()
+                    + ". Choose one of " + level.getName() + "'s bands.");
+        }
     }
 
     private void audit(final CurrentUserContext caller, final UUID existingId, final String action,

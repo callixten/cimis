@@ -49,6 +49,23 @@ public interface TeachingAssignmentRepository extends JpaRepository<TeachingAssi
     @Query(value = VIEW_SELECT + " WHERE ta.id = :id", nativeQuery = true)
     Optional<AssignmentView> findView(@Param("id") UUID id);
 
+    /** A school's active assignments in one year. Bounded by school and year (classes x subjects). */
+    @Query(value = VIEW_SELECT + """
+            WHERE cg.school_id = :schoolId
+              AND cg.academic_year_id = :academicYearId
+              AND ta.state = 'ACTIVE'
+            ORDER BY g.sort_order, cg.name, s.name
+            """, nativeQuery = true)
+    List<AssignmentView> findViewsBySchool(@Param("schoolId") UUID schoolId,
+            @Param("academicYearId") UUID academicYearId);
+
+    Optional<TeachingAssignment> findByClassGroupIdAndSyllabusIdAndState(UUID classGroupId, UUID syllabusId,
+            rw.cimis.common.domain.EEntityState state);
+
+    long countByClassGroupIdAndState(UUID classGroupId, rw.cimis.common.domain.EEntityState state);
+
+    long countByTeacherUserIdAndState(UUID teacherUserId, rw.cimis.common.domain.EEntityState state);
+
     /** Everything a screen needs to label an assignment, in one row. */
     interface AssignmentView {
         UUID getAssignmentId();

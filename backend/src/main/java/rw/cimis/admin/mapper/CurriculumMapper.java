@@ -22,9 +22,10 @@ public final class CurriculumMapper {
                 v.isActive());
     }
 
-    public static SyllabusDto toDto(final Syllabus s, final String gradeName, final String subjectName) {
+    public static SyllabusDto toDto(final Syllabus s, final String gradeName, final String subjectName,
+            final String combinationCode) {
         return new SyllabusDto(s.getId(), s.getCurriculumVersionId(), s.getGradeId(), gradeName, s.getSubjectId(),
-                subjectName, s.getPeriodsPerWeek(), s.isActive());
+                subjectName, s.getPeriodsPerWeek(), s.getCombinationId(), combinationCode, s.isActive());
     }
 
     public static UnitDto toDto(final CurriculumUnit u) {
