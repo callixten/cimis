@@ -18,6 +18,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import rw.cimis.school.dto.ClassDto;
 import rw.cimis.school.dto.ClassRequest;
+import rw.cimis.school.dto.CopyResultDto;
 import rw.cimis.school.service.SchoolClassService;
 import rw.cimis.security.annotation.CurrentUser;
 import rw.cimis.security.model.CurrentUserContext;
@@ -41,6 +42,12 @@ public class SchoolClassController {
     public ResponseEntity<ClassDto> create(@CurrentUser final CurrentUserContext caller,
             @RequestBody @Valid final ClassRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(caller, request));
+    }
+
+    /** Brings last year's classes into the year selected in the header's year switch. */
+    @PostMapping("/copy-from-last-year")
+    public ResponseEntity<CopyResultDto> copyFromLastYear(@CurrentUser final CurrentUserContext caller) {
+        return ResponseEntity.ok(service.copyFromLastYear(caller));
     }
 
     @PutMapping("/{id}")

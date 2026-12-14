@@ -8,12 +8,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
+import rw.cimis.academic.domain.AcademicYear;
+import rw.cimis.assignment.repository.TeachingAssignmentRepository;
 import rw.cimis.audit.service.AuditService;
 import rw.cimis.common.domain.EEntityState;
 import rw.cimis.common.dto.PageResponseDto;
 import rw.cimis.common.exception.BusinessRuleException;
 import rw.cimis.common.exception.ResourceNotFoundException;
 import rw.cimis.common.util.PageRequestUtils;
+import rw.cimis.school.dto.CopyResultDto;
 import rw.cimis.school.dto.CreateStaffRequest;
 import rw.cimis.school.dto.StaffDto;
 import rw.cimis.school.dto.UpdateStaffRequest;
@@ -40,6 +43,8 @@ public class SchoolStaffService {
     private final AppUserRepository userRepository;
     private final AccountOps accountOps;
     private final AuditService auditService;
+    private final StaffRosterService rosterService;
+    private final TeachingAssignmentRepository assignmentRepository;
 
     @Transactional(readOnly = true)
     public PageResponseDto<StaffDto> search(final CurrentUserContext caller, final String q,
@@ -47,7 +52,8 @@ public class SchoolStaffService {
         final String pattern = q == null || q.isBlank() ? "" : "%" + q.trim().toLowerCase() + "%";
         final Set<EStaffPosition> positions = position == null ? EnumSet.allOf(EStaffPosition.class)
                 : EnumSet.of(position);
-        return PageResponseDto.from(userRepository.findStaff(context.schoolOf(caller), positions, pattern,
+        return PageResponseDto.from(userRepository.findStaff(context.schoolOf(caller),
+                context.selectedYear().getId(), positions, pattern,
                 PageRequestUtils.unsortedClamped(page, size)), SchoolStaffService::toDto);
     }
 
@@ -63,6 +69,7 @@ public class SchoolStaffService {
         user.setRole(request.position().getRole());
         user.setSchoolId(schoolId);
         userRepository.saveAndFlush(user);
+        rosterService.enrol(schoolId, user.getId(), context.selectedYear().getId());
         auditService.record(caller.userId(), "STAFF_CREATED", "app_user", user.getId(),
                 user.getUsername() + " as " + user.getPosition());
         return toDto(user);
@@ -105,6 +112,48 @@ public class SchoolStaffService {
         userRepository.saveAndFlush(user);
         auditService.record(caller.userId(), active ? "STAFF_ACTIVATED" : "STAFF_DEACTIVATED", "app_user", id, null);
         return toDto(user);
+    }
+
+    /**
+     * Takes a Teacher or DOS off the selected year's staff. Their account and their earlier years
+     * stay; they stop appearing on this year's staff list and course-allocation pickers.
+     */
+    @Transactional
+    public void leaveYear(final CurrentUserContext caller, final UUID id) {
+        final AppUser user = loadManageable(caller, id);
+        final AcademicYear year = context.selectedYear();
+        if (assignmentRepository.countActiveForTeacherInYear(id, year.getId()) > 0) {
+            throw new BusinessRuleException(user.getFullName() + " still teaches classes in " + year.getName()
+                    + ". Hand their courses to another teacher under Course allocation first.");
+        }
+        if (!rosterService.leave(id, year.getId())) {
+            throw new BusinessRuleException(user.getFullName() + " is not on the " + year.getName() + " staff.");
+        }
+        auditService.record(caller.userId(), "STAFF_LEFT_YEAR", "app_user", id, year.getName());
+    }
+
+    /**
+     * Brings last year's staff onto the selected year's roster. Deactivated accounts and staff
+     * already on this year's roster are skipped.
+     */
+    @Transactional
+    public CopyResultDto copyFromLastYear(final CurrentUserContext caller) {
+        final UUID schoolId = context.schoolOf(caller);
+        final AcademicYear target = context.selectedYear();
+        final AcademicYear source = context.previousYear(target);
+        int copied = 0;
+        int skipped = 0;
+        for (final AppUser user : userRepository.findRoster(schoolId, source.getId(),
+                EnumSet.allOf(EStaffPosition.class))) {
+            if (rosterService.enrol(schoolId, user.getId(), target.getId())) {
+                copied++;
+            } else {
+                skipped++;
+            }
+        }
+        auditService.record(caller.userId(), "STAFF_COPIED", "academic_year", target.getId(),
+                copied + " staff from " + source.getName() + ", " + skipped + " skipped");
+        return new CopyResultDto(source.getName(), target.getName(), copied, skipped);
     }
 
     /** A Teacher or DOS of the caller's school, never the caller and never the Head Teacher. */

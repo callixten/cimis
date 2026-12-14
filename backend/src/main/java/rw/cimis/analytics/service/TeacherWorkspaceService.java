@@ -12,8 +12,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import rw.cimis.academic.domain.ELevelBand;
+import rw.cimis.academic.repository.AcademicYearRepository;
 import rw.cimis.academic.service.CalendarService;
 import rw.cimis.academic.service.TermCalendar;
+import rw.cimis.academic.service.YearScope;
 import rw.cimis.analytics.dto.AssignmentDto;
 import rw.cimis.analytics.dto.ScheduleItemDto;
 import rw.cimis.analytics.dto.TeacherDashboardDto;
@@ -40,14 +42,16 @@ public class TeacherWorkspaceService {
     private static final int SCHEDULE_ITEMS = 12;
 
     private final CalendarService calendarService;
+    private final YearScope yearScope;
+    private final AcademicYearRepository yearRepository;
     private final TeachingAssignmentRepository assignmentRepository;
     private final ProgressService progressService;
     private final NotificationService notificationService;
 
     @Transactional(readOnly = true)
     public TeacherDashboardDto dashboard(final CurrentUserContext caller) {
-        final TermCalendar term = calendarService.currentTerm();
-        final LocalDate today = calendarService.today();
+        final TermCalendar term = selectedTerm();
+        final LocalDate today = calendarService.asOf(term.academicYear());
         final List<AssignmentProgressDto> rows = assignments(caller, term).stream()
                 .map(a -> progressService.summary(a, term, today))
                 .toList();
@@ -73,7 +77,7 @@ public class TeacherWorkspaceService {
 
     @Transactional(readOnly = true)
     public List<AssignmentDto> myAssignments(final CurrentUserContext caller) {
-        return assignments(caller, calendarService.currentTerm()).stream()
+        return assignments(caller, selectedTerm()).stream()
                 .map(a -> new AssignmentDto(a.getAssignmentId(), a.getClassGroupName(), a.getGradeCode(),
                         a.getGradeName(), ELevelBand.valueOf(a.getLevelBand()), a.getSubjectId(),
                         a.getSubjectName(), a.getPeriodsPerWeek()))
@@ -87,7 +91,8 @@ public class TeacherWorkspaceService {
         if (!caller.userId().equals(assignment.getTeacherUserId())) {
             throw new AccessDeniedException("That class is not one of yours.");
         }
-        return progressService.syllabus(assignment, calendarService.currentTerm(), calendarService.today());
+        final TermCalendar term = calendarService.calendarFor(termOf(assignment));
+        return progressService.syllabus(assignment, term, calendarService.asOf(term.academicYear()));
     }
 
     /**
@@ -97,8 +102,8 @@ public class TeacherWorkspaceService {
      */
     @Transactional(readOnly = true)
     public List<ScheduleItemDto> schedule(final CurrentUserContext caller) {
-        final TermCalendar term = calendarService.currentTerm();
-        final LocalDate today = calendarService.today();
+        final TermCalendar term = selectedTerm();
+        final LocalDate today = calendarService.asOf(term.academicYear());
         final List<ScheduleItemDto> items = new ArrayList<>();
 
         for (final AssignmentView a : assignments(caller, term)) {
@@ -120,6 +125,16 @@ public class TeacherWorkspaceService {
                         .thenComparing(ScheduleItemDto::subjectName))
                 .limit(SCHEDULE_ITEMS)
                 .toList();
+    }
+
+    /** The term of the year selected in the header's year switch (the current year by default). */
+    private TermCalendar selectedTerm() {
+        return calendarService.termFor(yearScope.selected());
+    }
+
+    /** An assignment's syllabus is read in the term of its own class's year. */
+    private rw.cimis.academic.domain.Term termOf(final AssignmentView assignment) {
+        return calendarService.termFor(yearRepository.findById(assignment.getAcademicYearId()).orElseThrow()).term();
     }
 
     private List<AssignmentView> assignments(final CurrentUserContext caller, final TermCalendar term) {

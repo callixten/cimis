@@ -47,12 +47,13 @@ public class SchoolAssignmentService {
     private final TeachingAssignmentRepository assignmentRepository;
     private final AppUserRepository userRepository;
     private final AuditService auditService;
+    private final StaffRosterService rosterService;
 
     /** Bounded by construction: one school's classes in one year, times their grade's courses. */
     @Transactional(readOnly = true)
     public List<ClassCoursesDto> list(final CurrentUserContext caller, final UUID academicYearId) {
         final UUID schoolId = context.schoolOf(caller);
-        final UUID yearId = context.yearOrCurrent(academicYearId);
+        final UUID yearId = context.yearOrSelected(academicYearId);
         final var classes = classRepository.findViews(schoolId, yearId).stream()
                 .filter(c -> "ACTIVE".equals(c.getState())).toList();
         if (classes.isEmpty()) {
@@ -103,6 +104,10 @@ public class SchoolAssignmentService {
         final AppUser teacher = userRepository.findById(request.teacherUserId())
                 .filter(u -> schoolId.equals(u.getSchoolId()) && u.isActive() && u.getPosition() != null)
                 .orElseThrow(() -> new BusinessRuleException("Choose an active teacher of this school."));
+        if (!rosterService.isOnRoster(teacher.getId(), group.getAcademicYearId())) {
+            throw new BusinessRuleException(teacher.getFullName() + " is not on this year's staff. Add them under "
+                    + "Staff (or copy last year's staff) first.");
+        }
 
         final TeachingAssignment current = assignmentRepository
                 .findByClassGroupIdAndSyllabusIdAndState(group.getId(), request.syllabusId(), EEntityState.ACTIVE)

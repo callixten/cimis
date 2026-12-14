@@ -32,13 +32,36 @@ public class AccountOps {
         return user;
     }
 
-    /** Sets a temporary password, clears a lockout and ends every session the account holds. */
+    /** Sets a temporary password the owner must replace, clears a lockout and ends every session. */
     public void resetPassword(final AppUser user, final String temporaryPassword) {
-        user.setPasswordHash(passwordService.hash(temporaryPassword));
-        user.setMustChangePassword(Boolean.TRUE);
+        resetPassword(user, temporaryPassword, true);
+    }
+
+    /**
+     * Sets a password, clears a lockout and ends every session the account holds. With
+     * {@code mustChange} false the owner may keep using it.
+     */
+    public void resetPassword(final AppUser user, final String password, final boolean mustChange) {
+        applyHash(user, passwordService.hash(password), mustChange);
+        tokenValidationService.invalidateAll();
+    }
+
+    /**
+     * The same password for many accounts: hashed once (bcrypt is deliberately slow), every
+     * session of every account ended. The caller saves the accounts.
+     */
+    public void resetPasswords(final java.util.List<AppUser> users, final String password, final boolean mustChange) {
+        final String hash = passwordService.hash(password);
+        users.forEach(user -> applyHash(user, hash, mustChange));
+        tokenValidationService.invalidateAll();
+    }
+
+    private static void applyHash(final AppUser user, final String hash, final boolean mustChange) {
+        user.setPasswordHash(hash);
+        user.setMustChangePassword(mustChange);
         user.setFailedLoginCount((short) 0);
         user.setLockedUntil(null);
-        revokeSessions(user);
+        user.setTokenVersion(user.getTokenVersion() + 1);
     }
 
     /** Ends every session: the token version moves on and cached token checks are dropped. */

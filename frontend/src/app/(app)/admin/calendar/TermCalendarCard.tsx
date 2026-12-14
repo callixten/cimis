@@ -7,6 +7,7 @@ import { FormDialog, datesInOrder, type FieldSpec } from '@/components/admin/For
 import { useEditor } from '@/components/admin/useEditor';
 import { useBreaks, useSaveAcademic, useSetAcademicActive, useTerms, useYears } from '@/hooks/rq/useAdminCurriculum';
 import type { AcademicYear, CalendarBreak, Term } from '@/types/admin';
+import { YearStatusCell } from './YearStatusCell';
 
 const DATES: FieldSpec[] = [
   { name: 'startDate', label: 'First day', kind: 'date', required: true },
@@ -57,6 +58,10 @@ export function TermCalendarCard() {
         columns={[
           { header: 'Year', cell: (y) => <span className="font-medium text-slate-900">{y.name}</span> },
           { header: 'Dates', cell: range },
+          {
+            header: 'Year status',
+            cell: (y) => <YearStatusCell year={y} current={years.data?.find((c) => c.status === 'CURRENT')} />,
+          },
         ]}
         nameOf={(y) => y.name}
         onAdd={year.create}

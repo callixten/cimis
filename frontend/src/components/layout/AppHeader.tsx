@@ -5,6 +5,7 @@ import { LogOut, User } from 'lucide-react';
 import { Badge, Button } from '@/components/ui';
 import { useAuth } from '@/context/AuthContext';
 import { LevelSwitcher } from './LevelSwitcher';
+import { YearSwitcher } from './YearSwitcher';
 
 /**
  * Where the user's scope sits: school for school staff, sector or district for administrators,
@@ -31,6 +32,7 @@ export function AppHeader() {
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
+        <YearSwitcher />
         <LevelSwitcher />
         {/* The role decides what the user can do, so it is always visible: the viewed one if any. */}
         <Badge tone="brand">{viewAs?.effectiveRoleLabel ?? user?.roleLabel ?? '—'}</Badge>

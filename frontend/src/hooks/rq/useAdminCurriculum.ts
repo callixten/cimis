@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { adminAcademicApi, adminCurriculumApi } from '@/lib/api/adminCurriculum';
-import type { AcademicKind, CurriculumKind } from '@/types/admin';
+import type { AcademicKind, BulkLessonsBody, CurriculumKind } from '@/types/admin';
 import { queryKeys } from './keys';
 
 // ---------------------------------------------------------------- academic calendar & catalogues
@@ -91,11 +91,33 @@ export function useSaveAcademic() {
   });
 }
 
+/** Opens a year as current: the header switch offers it, and the old current year closes. */
+export function useOpenYear() {
+  const queryClient = useQueryClient();
+  const invalidate = useInvalidateProgressInputs(queryKeys.admin.academic);
+  return useMutation({
+    mutationFn: (id: string) => adminAcademicApi.openYear(id),
+    onSuccess: () => {
+      invalidate();
+      void queryClient.invalidateQueries({ queryKey: queryKeys.academicYears });
+    },
+  });
+}
+
 export function useSetAcademicActive() {
   const invalidate = useInvalidateProgressInputs(queryKeys.admin.academic);
   return useMutation({
     mutationFn: ({ kind, id, active }: { kind: AcademicKind; id: string; active: boolean }) =>
       adminAcademicApi.setActive(kind, id, active),
+    onSuccess: invalidate,
+  });
+}
+
+export function useBulkLessons() {
+  const invalidate = useInvalidateProgressInputs(queryKeys.admin.curriculum);
+  return useMutation({
+    mutationFn: ({ unitId, body }: { unitId: string; body: BulkLessonsBody }) =>
+      adminCurriculumApi.bulkTopics(unitId, body),
     onSuccess: invalidate,
   });
 }

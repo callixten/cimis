@@ -27,6 +27,7 @@ export const queryKeys = {
     list: (page: number) => ['notifications', 'list', page] as const,
     unread: ['notifications', 'unread'] as const,
   },
+  academicYears: ['academic-years'] as const,
   admin: {
     all: ['admin'] as const,
     users: (filters: UserFilters, page: number) => ['admin', 'users', filters, page] as const,

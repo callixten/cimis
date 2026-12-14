@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import rw.cimis.academic.domain.AcademicYear;
+import rw.cimis.academic.domain.EYearStatus;
 import rw.cimis.academic.domain.CalendarBreak;
 import rw.cimis.academic.domain.ELevelBand;
 import rw.cimis.academic.domain.EducationLevel;
@@ -116,6 +117,33 @@ public class AdminAcademicService {
         return AcademicMapper.toDto(year);
     }
 
+    /**
+     * Opens a year as the one everyone works in. The previous current year becomes CLOSED: still
+     * selectable and editable, but no longer the default.
+     */
+    @Transactional
+    public AcademicYearDto openYear(final CurrentUserContext caller, final UUID id) {
+        final AcademicYear year = load(yearRepository.findById(id), "Academic year", id);
+        if (!year.isActive()) {
+            throw new BusinessRuleException("Activate " + year.getName() + " before opening it.");
+        }
+        if (year.getStatus() == EYearStatus.CURRENT) {
+            throw new BusinessRuleException(year.getName() + " is already the current year.");
+        }
+        final String previous = yearRepository.findFirstByStatusAndState(EYearStatus.CURRENT, EEntityState.ACTIVE)
+                .map(current -> {
+                    current.setStatus(EYearStatus.CLOSED);
+                    yearRepository.saveAndFlush(current);
+                    return current.getName();
+                })
+                .orElse(null);
+        year.setStatus(EYearStatus.CURRENT);
+        yearRepository.saveAndFlush(year);
+        auditService.record(caller.userId(), "ACADEMIC_YEAR_OPENED", "academic_year", id,
+                previous == null ? year.getName() : year.getName() + " (closed " + previous + ")");
+        return AcademicMapper.toDto(year);
+    }
+
     @Transactional
     public TermDto saveTerm(final CurrentUserContext caller, final UUID id, final TermRequest r) {
         requireOrder(r.startDate(), r.endDate(), false);
@@ -191,7 +219,7 @@ public class AdminAcademicService {
     @Transactional
     public void setActive(final CurrentUserContext caller, final Kind kind, final UUID id, final boolean active) {
         final BaseEntity row = switch (kind) {
-            case YEARS -> load(yearRepository.findById(id), "Academic year", id);
+            case YEARS -> requireNotCurrent(load(yearRepository.findById(id), "Academic year", id), active);
             case TERMS -> load(termRepository.findById(id), "Term", id);
             case BREAKS -> load(breakRepository.findById(id), "Break", id);
             case GRADES -> load(gradeRepository.findById(id), "Grade", id);
@@ -220,6 +248,13 @@ public class AdminAcademicService {
             throw new BusinessRuleException("The " + band.getLabel() + " band is not part of " + level.getName()
                     + ". Choose one of " + level.getName() + "'s bands.");
         }
+    }
+
+    private static AcademicYear requireNotCurrent(final AcademicYear year, final boolean active) {
+        if (!active && year.getStatus() == EYearStatus.CURRENT) {
+            throw new BusinessRuleException(year.getName() + " is the current year. Open another year first.");
+        }
+        return year;
     }
 
     private void audit(final CurrentUserContext caller, final UUID existingId, final String action,

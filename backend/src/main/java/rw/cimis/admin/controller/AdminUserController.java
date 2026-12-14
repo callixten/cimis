@@ -17,6 +17,8 @@ import org.springframework.web.bind.annotation.RestController;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import rw.cimis.admin.dto.AdminUserDto;
+import rw.cimis.admin.dto.BulkResetPasswordRequest;
+import rw.cimis.admin.dto.BulkResetResultDto;
 import rw.cimis.admin.dto.CreateUserRequest;
 import rw.cimis.admin.dto.ResetPasswordRequest;
 import rw.cimis.admin.dto.RoleDto;
@@ -68,7 +70,15 @@ public class AdminUserController {
     @PostMapping("/users/{id}/reset-password")
     public ResponseEntity<AdminUserDto> resetPassword(@CurrentUser final CurrentUserContext caller,
             @PathVariable final UUID id, @RequestBody @Valid final ResetPasswordRequest request) {
-        return ResponseEntity.ok(service.resetPassword(caller, id, request.temporaryPassword()));
+        return ResponseEntity.ok(service.resetPassword(caller, id, request.temporaryPassword(),
+                request.mustChangeOrDefault()));
+    }
+
+    /** One temporary password for every active account of a level, optionally within an area. */
+    @PostMapping("/users/reset-password")
+    public ResponseEntity<BulkResetResultDto> resetPasswords(@CurrentUser final CurrentUserContext caller,
+            @RequestBody @Valid final BulkResetPasswordRequest request) {
+        return ResponseEntity.ok(service.resetPasswords(caller, request));
     }
 
     @PostMapping("/users/{id}/deactivate")

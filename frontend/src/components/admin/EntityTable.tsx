@@ -27,6 +27,7 @@ export function EntityTable<T extends { id: string; active: boolean }>({
   columns,
   nameOf,
   onAdd,
+  extraActions,
   onEdit,
   onToggle,
   togglePending,
@@ -42,6 +43,8 @@ export function EntityTable<T extends { id: string; active: boolean }>({
   columns: Column<T>[];
   nameOf: (row: T) => string;
   onAdd?: () => void;
+  /** Shown before the Add button, e.g. "Copy from last year". */
+  extraActions?: React.ReactNode;
   onEdit: (row: T) => void;
   onToggle: (row: T, active: boolean) => Promise<unknown>;
   togglePending?: boolean;
@@ -52,12 +55,15 @@ export function EntityTable<T extends { id: string; active: boolean }>({
     <section className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
-        {onAdd ? (
-          <Button size="sm" variant="outline" onClick={onAdd}>
-            <Plus className="h-4 w-4" aria-hidden />
-            Add {noun}
-          </Button>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {extraActions}
+          {onAdd ? (
+            <Button size="sm" variant="outline" onClick={onAdd}>
+              <Plus className="h-4 w-4" aria-hidden />
+              Add {noun}
+            </Button>
+          ) : null}
+        </div>
       </div>
       {loading ? (
         <SkeletonTable />

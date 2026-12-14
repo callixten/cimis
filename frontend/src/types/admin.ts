@@ -30,6 +30,14 @@ export interface AdminUser {
   schoolName: string | null;
 }
 
+/** A bulk password reset: every active account of one level, optionally within a district. */
+export interface BulkResetBody {
+  role: Role;
+  districtId: string | null;
+  temporaryPassword: string;
+  mustChange: boolean;
+}
+
 export interface UserFilters {
   q?: string;
   role?: Role | '';
@@ -96,11 +104,15 @@ export interface OrgOption {
   name: string;
 }
 
+/** PLANNED: being prepared, not selectable. CURRENT: the open year. CLOSED: an earlier year. */
+export type YearStatus = 'PLANNED' | 'CURRENT' | 'CLOSED';
+
 export interface AcademicYear {
   id: string;
   name: string;
   startDate: string;
   endDate: string;
+  status: YearStatus;
   active: boolean;
 }
 
@@ -236,6 +248,12 @@ export interface Outcome {
   kind: OutcomeKind;
   description: string;
   active: boolean;
+}
+
+/** Several lessons for one unit at once, all in one term. */
+export interface BulkLessonsBody {
+  plannedTermNo: number;
+  lessons: { title: string; plannedPeriods: number }[];
 }
 
 export interface SyllabusTree {

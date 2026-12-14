@@ -59,6 +59,13 @@ public class AdminAcademicController {
         return ResponseEntity.ok(service.saveYear(caller, id, request));
     }
 
+    /** Makes the year the current one; the previous current year is closed. */
+    @PostMapping("/years/{id}/open")
+    public ResponseEntity<AcademicYearDto> openYear(@CurrentUser final CurrentUserContext caller,
+            @PathVariable final UUID id) {
+        return ResponseEntity.ok(service.openYear(caller, id));
+    }
+
     @GetMapping("/years/{yearId}/terms")
     public ResponseEntity<List<TermDto>> terms(@PathVariable final UUID yearId) {
         return ResponseEntity.ok(service.terms(yearId));

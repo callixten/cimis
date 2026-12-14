@@ -84,9 +84,9 @@ export const ADMIN_NAV_ITEMS: NavItem[] = [
   { href: '/admin/users', label: 'Accounts', short: 'Accounts', icon: Users, section: 'admin', roles: ['SYSTEM_ADMIN'], description: 'Create accounts, assign roles and scope, reset passwords' },
   { href: '/admin/roles', label: 'Roles', short: 'Roles', icon: KeyRound, section: 'admin', roles: ['SYSTEM_ADMIN'], description: 'What each role does and how many people hold it' },
   { href: '/admin/organisation', label: 'Organisation', short: 'Org', icon: Building2, section: 'admin', roles: ['SYSTEM_ADMIN', 'NATIONAL_ADMIN'], description: 'Districts, sectors and schools' },
-  { href: '/admin/academic-settings', label: 'Academic settings', short: 'Academics', icon: Settings2, section: 'admin', roles: ['SYSTEM_ADMIN', 'NATIONAL_ADMIN'], description: 'Levels, grades, subjects, pathways and combinations' },
+  { href: '/admin/academic-settings', label: 'Academic settings', short: 'Academics', icon: Settings2, section: 'admin', roles: ['SYSTEM_ADMIN', 'NATIONAL_ADMIN'], description: 'Levels, grades, subjects with their units and lessons, pathways and combinations' },
   { href: '/admin/calendar', label: 'Academic calendar', short: 'Calendar', icon: CalendarRange, section: 'admin', roles: ['SYSTEM_ADMIN', 'NATIONAL_ADMIN'], description: 'Academic years, terms and breaks' },
-  { href: '/admin/curriculum', label: 'Curriculum data', short: 'Curriculum', icon: Library, section: 'admin', roles: ['SYSTEM_ADMIN', 'NATIONAL_ADMIN'], description: 'Versions, syllabi, units, topics and learning outcomes' },
+  { href: '/admin/curriculum', label: 'Curriculum versions', short: 'Curriculum', icon: Library, section: 'admin', roles: ['SYSTEM_ADMIN', 'NATIONAL_ADMIN'], description: 'Draft, publish and retire curriculum versions' },
   { href: '/admin/settings', label: 'Configuration', short: 'Config', icon: SlidersHorizontal, section: 'admin', roles: ['SYSTEM_ADMIN'], description: 'Forecast settings and runtime facts' },
   { href: '/admin/system', label: 'System & audit', short: 'System', icon: Activity, section: 'admin', roles: ['SYSTEM_ADMIN'], description: 'Health, caches, sessions and the audit log' },
 ];

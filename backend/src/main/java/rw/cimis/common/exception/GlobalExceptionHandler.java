@@ -174,6 +174,12 @@ public class GlobalExceptionHandler {
         if (cause.contains("uq_academic_year_name")) {
             return "An academic year with that name already exists.";
         }
+        if (cause.contains("uq_academic_year_current")) {
+            return "Another academic year was opened at the same time. Reload the page and try again.";
+        }
+        if (cause.contains("uq_school_staff_year")) {
+            return "That staff member is already on this year's staff.";
+        }
         if (cause.contains("uq_term")) {
             return "That academic year already has a term with this number.";
         }

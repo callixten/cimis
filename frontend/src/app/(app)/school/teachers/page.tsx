@@ -2,16 +2,19 @@
 
 import { useDeferredValue, useState } from 'react';
 import { Plus } from 'lucide-react';
+import { toast } from 'sonner';
 
 import { ActiveBadge, ActiveToggle } from '@/components/admin/ActiveToggle';
 import { FormDialog, type FieldSpec } from '@/components/admin/FormDialog';
 import { useEditor } from '@/components/admin/useEditor';
 import { PageHeader } from '@/components/layout/PageHeader';
+import { CopyFromLastYearButton } from '@/components/school/CopyFromLastYearButton';
 import {
   Badge,
   Button,
   Card,
   CardContent,
+  ConfirmDialog,
   Empty,
   ErrorState,
   Input,
@@ -22,7 +25,8 @@ import {
   Th,
   Tr,
 } from '@/components/ui';
-import { useResetStaffPassword, useSaveStaff, useSetStaffActive, useStaff } from '@/hooks/rq/useSchool';
+import { useLeaveYear, useResetStaffPassword, useSaveStaff, useSetStaffActive, useStaff } from '@/hooks/rq/useSchool';
+import { useAcademicYear } from '@/context/AcademicYearContext';
 import { errorMessage } from '@/lib/api/client';
 import type { Staff } from '@/types/school';
 
@@ -55,17 +59,34 @@ export default function SchoolTeachersPage() {
   const reset = useResetStaffPassword();
   const editor = useEditor<Staff>();
   const [resetting, setResetting] = useState<Staff | null>(null);
+  const [leaving, setLeaving] = useState<Staff | null>(null);
+  const leave = useLeaveYear();
+  const { year } = useAcademicYear();
+
+  const confirmLeave = async () => {
+    if (!leaving) return;
+    try {
+      await leave.mutateAsync(leaving.id);
+      toast.success(`${leaving.fullName} removed from the ${year?.name ?? ''} staff`);
+      setLeaving(null);
+    } catch (e) {
+      toast.error(errorMessage(e, 'Could not remove them from this year'));
+    }
+  };
 
   return (
     <div className="space-y-4">
       <PageHeader
         title="Teachers"
-        description="The teachers and DOS of your school. A new account signs in with the temporary password you give and must replace it."
+        description={`The teachers and DOS on your school's staff in ${year?.name ?? 'the selected year'}. A new account signs in with the temporary password you give and must replace it.`}
         actions={
-          <Button onClick={editor.create}>
-            <Plus className="h-4 w-4" aria-hidden />
-            New teacher
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <CopyFromLastYearButton kind="teachers" />
+            <Button onClick={editor.create}>
+              <Plus className="h-4 w-4" aria-hidden />
+              New teacher
+            </Button>
+          </div>
         }
       />
       <Card>
@@ -125,6 +146,9 @@ export default function SchoolTeachersPage() {
                               <Button size="sm" variant="outline" onClick={() => setResetting(s)}>
                                 Reset password
                               </Button>
+                              <Button size="sm" variant="ghost" onClick={() => setLeaving(s)}>
+                                Remove from {year?.name}
+                              </Button>
                               <ActiveToggle
                                 active={s.active}
                                 name={s.fullName}
@@ -148,7 +172,10 @@ export default function SchoolTeachersPage() {
               />
             </>
           ) : (
-            <Empty title="No teachers match" hint="Register a teacher with New teacher." />
+            <Empty
+              title="No staff in this year yet"
+              hint="Bring last year's staff with Copy from last year, or register a teacher with New teacher."
+            />
           )}
         </CardContent>
       </Card>
@@ -163,6 +190,17 @@ export default function SchoolTeachersPage() {
         submitLabel={editor.row ? 'Save changes' : 'Create account'}
         success={editor.row ? 'Teacher saved' : 'Teacher account created'}
         onSubmit={(body) => save.mutateAsync({ id: editor.row?.id, body })}
+      />
+      <ConfirmDialog
+        open={leaving !== null}
+        onOpenChange={(open) => !open && setLeaving(null)}
+        title={`Remove ${leaving?.fullName ?? ''} from ${year?.name ?? 'this year'}?`}
+        consequence="They leave this year's staff list and course-allocation pickers. Their account and earlier years stay."
+        detail="Hand their courses to another teacher first."
+        confirmLabel="Remove from this year"
+        tone="danger"
+        pending={leave.isPending}
+        onConfirm={() => void confirmLeave()}
       />
       <FormDialog
         open={resetting !== null}

@@ -2,6 +2,8 @@ import client from './client';
 import type { Page } from '@/types';
 import type {
   ClassCourses,
+  CopyKind,
+  CopyResult,
   FormBody,
   SchoolClass,
   SchoolCombinations,
@@ -48,6 +50,11 @@ export const schoolApi = {
   setStaffActive: (id: string, active: boolean) =>
     client.post<Staff>(`/school/teachers/${id}/${active ? 'activate' : 'deactivate'}`).then((r) => r.data),
 
+  /** Brings last year's classes or staff into the selected year. */
+  copyFromLastYear: (kind: CopyKind) =>
+    client.post<CopyResult>(`/school/${kind}/copy-from-last-year`).then((r) => r.data),
+  /** Takes a staff member off the selected year's staff; the account stays. */
+  leaveYear: (id: string) => client.post<void>(`/school/teachers/${id}/leave-year`).then(() => undefined),
   classes: (academicYearId: string | undefined) =>
     client.get<SchoolClass[]>('/school/classes', { params: params({ academicYearId }) }).then((r) => r.data),
   saveClass: (id: string | undefined, body: FormBody) =>

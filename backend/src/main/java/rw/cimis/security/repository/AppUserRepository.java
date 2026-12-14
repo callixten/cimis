@@ -72,6 +72,12 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
                    sc.id AS schoolId, sc.name AS schoolName
             """;
 
+    /** Ids of the accounts a bulk reset targets: the list filters, without text search. */
+    @Query(value = "SELECT u.id " + USER_VIEW_FROM, nativeQuery = true)
+    List<UUID> findIdsInScope(@Param("q") String q, @Param("role") String role, @Param("state") String state,
+            @Param("districtId") String districtId, @Param("sectorId") String sectorId,
+            @Param("schoolId") String schoolId);
+
     @Query(value = USER_VIEW_SELECT + USER_VIEW_FROM + " ORDER BY lower(u.full_name), u.id",
             countQuery = "SELECT count(*) " + USER_VIEW_FROM,
             nativeQuery = true)
@@ -137,17 +143,37 @@ public interface AppUserRepository extends JpaRepository<AppUser, UUID> {
 
     long countByStateAndSchoolId(EEntityState state, UUID schoolId);
 
-    /** A school's staff (Head Teacher, DOS, teachers), filtered by text and position. */
+    /**
+     * A school's staff (Head Teacher, DOS, teachers) on one year's roster, filtered by text and
+     * position.
+     */
     @Query("""
             SELECT u FROM AppUser u
             WHERE u.schoolId = :schoolId
               AND u.position IN :positions
               AND (:q = '' OR LOWER(u.fullName) LIKE :q OR LOWER(u.username) LIKE :q)
+              AND EXISTS (SELECT 1 FROM SchoolStaffYear r
+                          WHERE r.userId = u.id AND r.schoolId = :schoolId AND r.academicYearId = :yearId
+                            AND r.state = rw.cimis.common.domain.EEntityState.ACTIVE)
             ORDER BY LOWER(u.fullName), u.id
             """)
-    Page<AppUser> findStaff(@Param("schoolId") UUID schoolId,
+    Page<AppUser> findStaff(@Param("schoolId") UUID schoolId, @Param("yearId") UUID yearId,
             @Param("positions") java.util.Collection<rw.cimis.security.domain.EStaffPosition> positions,
             @Param("q") String q, Pageable pageable);
+
+    /** Active staff on one school's roster for one year, for pickers. Bounded by one school's staff. */
+    @Query("""
+            SELECT u FROM AppUser u
+            WHERE u.schoolId = :schoolId
+              AND u.state = rw.cimis.common.domain.EEntityState.ACTIVE
+              AND u.position IN :positions
+              AND EXISTS (SELECT 1 FROM SchoolStaffYear r
+                          WHERE r.userId = u.id AND r.schoolId = :schoolId AND r.academicYearId = :yearId
+                            AND r.state = rw.cimis.common.domain.EEntityState.ACTIVE)
+            ORDER BY u.fullName
+            """)
+    List<AppUser> findRoster(@Param("schoolId") UUID schoolId, @Param("yearId") UUID yearId,
+            @Param("positions") java.util.Collection<rw.cimis.security.domain.EStaffPosition> positions);
 
     /** Active staff of a school for pickers and the profile. Bounded by one school's staff. */
     List<AppUser> findBySchoolIdAndStateAndPositionInOrderByFullNameAsc(UUID schoolId, EEntityState state,

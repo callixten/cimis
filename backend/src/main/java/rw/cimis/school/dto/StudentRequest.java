@@ -11,7 +11,7 @@ import jakarta.validation.constraints.Size;
 
 /**
  * A student of the caller's school. {@code classGroupId} places them in a class of
- * {@code academicYearId}; null leaves them unplaced for that year.
+ * {@code academicYearId} (default: the year selected in the header); null leaves them unplaced.
  */
 public record StudentRequest(
         @NotBlank(message = "Enter the student code") @Size(max = 20, message = "Use at most 20 characters") String studentCode,
@@ -19,6 +19,6 @@ public record StudentRequest(
         @NotNull(message = "Choose the sex") @Pattern(regexp = "[MF]", message = "Choose M or F") String sex,
         @Past(message = "The date of birth must be in the past") LocalDate dateOfBirth,
         @Size(max = 20, message = "Use at most 20 characters") String guardianPhone,
-        @NotNull(message = "Choose the academic year") UUID academicYearId,
+        UUID academicYearId,
         UUID classGroupId) {
 }

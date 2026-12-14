@@ -17,6 +17,7 @@ import rw.cimis.academic.domain.Grade;
 import rw.cimis.academic.domain.Subject;
 import rw.cimis.academic.repository.GradeRepository;
 import rw.cimis.academic.repository.SubjectRepository;
+import rw.cimis.admin.dto.BulkTopicsRequest;
 import rw.cimis.admin.dto.CurriculumVersionDto;
 import rw.cimis.admin.dto.CurriculumVersionRequest;
 import rw.cimis.admin.dto.OutcomeDto;
@@ -63,6 +64,9 @@ public class AdminCurriculumService {
 
     /** The kinds {@link #setActive} accepts, as they appear in the URL. */
     public enum Kind { VERSIONS, SYLLABI, UNITS, TOPICS, OUTCOMES }
+
+    /** topic.topic_no allows 1-99 (TopicRequest). */
+    private static final int MAX_TOPIC_NO = 99;
 
     private final CurriculumVersionRepository versionRepository;
     private final SyllabusRepository syllabusRepository;
@@ -199,6 +203,36 @@ public class AdminCurriculumService {
                 + (previousPeriods == null ? "" : previousPeriods + " -> ") + topic.getPlannedPeriods()
                 + " periods, term " + topic.getPlannedTermNo());
         return CurriculumMapper.toDto(topic);
+    }
+
+    /**
+     * Adds several lessons to a unit in one go, numbered after its last one. All are saved or
+     * none: a bad line leaves the unit as it was.
+     */
+    @Transactional
+    public List<TopicDto> addTopics(final CurrentUserContext caller, final UUID unitId, final BulkTopicsRequest r) {
+        final CurriculumUnit unit = load(unitRepository.findById(unitId), "Unit", unitId);
+        int next = topicRepository.findByUnitIdInOrderByTopicNo(List.of(unitId)).stream()
+                .mapToInt(Topic::getTopicNo).max().orElse(0) + 1;
+        if (next + r.lessons().size() - 1 > MAX_TOPIC_NO) {
+            throw new BusinessRuleException("A unit holds at most " + MAX_TOPIC_NO + " lessons. Split them into "
+                    + "another unit.");
+        }
+        final List<Topic> created = new java.util.ArrayList<>();
+        for (final BulkTopicsRequest.Lesson lesson : r.lessons()) {
+            final Topic topic = new Topic();
+            topic.setUnitId(unitId);
+            topic.setTopicNo((short) next++);
+            topic.setTitle(lesson.title().trim());
+            topic.setPlannedPeriods(lesson.plannedPeriods());
+            topic.setPlannedTermNo(r.plannedTermNo());
+            created.add(topicRepository.save(topic));
+        }
+        topicRepository.flush();
+        auditService.record(caller.userId(), "TOPICS_CREATED", "curriculum_unit", unitId,
+                created.size() + " lesson(s) in unit " + unit.getUnitNo() + " " + unit.getTitle() + ", term "
+                        + r.plannedTermNo());
+        return created.stream().map(CurriculumMapper::toDto).toList();
     }
 
     @Transactional

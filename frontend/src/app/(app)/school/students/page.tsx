@@ -7,7 +7,6 @@ import { ActiveBadge, ActiveToggle } from '@/components/admin/ActiveToggle';
 import { FormDialog, type FieldSpec } from '@/components/admin/FormDialog';
 import { useEditor } from '@/components/admin/useEditor';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { YearSelect } from '@/components/school/YearSelect';
 import {
   Button,
   Card,
@@ -23,6 +22,7 @@ import {
   Th,
   Tr,
 } from '@/components/ui';
+import { useAcademicYear } from '@/context/AcademicYearContext';
 import { useSaveStudent, useSchoolClasses, useSetStudentActive, useStudents } from '@/hooks/rq/useSchool';
 import { errorMessage } from '@/lib/api/client';
 import type { Student } from '@/types/school';
@@ -34,9 +34,12 @@ const SEX = [
 const ALL_CLASSES = '__all';
 
 export default function SchoolStudentsPage() {
-  const [yearId, setYearId] = useState<string>();
+  const { year, yearId } = useAcademicYear();
   const [q, setQ] = useState('');
-  const [classId, setClassId] = useState(ALL_CLASSES);
+  // A class filter belongs to one year: switching year in the header drops it.
+  const [classPick, setClassPick] = useState({ yearId, classId: ALL_CLASSES });
+  const classId = classPick.yearId === yearId ? classPick.classId : ALL_CLASSES;
+  const setClassId = (next: string) => setClassPick({ yearId, classId: next });
   const [page, setPage] = useState(0);
   const filters = useDeferredValue({
     academicYearId: yearId,
@@ -63,22 +66,12 @@ export default function SchoolStudentsPage() {
     <div className="space-y-4">
       <PageHeader
         title="Students"
-        description="Your school's roster. A student is in one class per academic year; moving them keeps the history."
+        description={`Your school's students and their classes in ${year?.name ?? 'the selected year'}. A student is in one class per academic year; moving them keeps the history.`}
         actions={
-          <>
-            <YearSelect
-              value={yearId}
-              onChange={(next) => {
-                setYearId(next);
-                setClassId(ALL_CLASSES);
-                setPage(0);
-              }}
-            />
-            <Button onClick={editor.create} disabled={!yearId}>
-              <Plus className="h-4 w-4" aria-hidden />
-              New student
-            </Button>
-          </>
+          <Button onClick={editor.create} disabled={!yearId}>
+            <Plus className="h-4 w-4" aria-hidden />
+            New student
+          </Button>
         }
       />
       <Card>
@@ -178,7 +171,7 @@ export default function SchoolStudentsPage() {
         initial={editor.row ?? { classGroupId: classId === ALL_CLASSES ? '' : classId }}
         submitLabel={editor.row ? 'Save changes' : 'Register student'}
         success={editor.row ? 'Student saved' : 'Student registered'}
-        onSubmit={(body) => save.mutateAsync({ id: editor.row?.id, body: { ...body, academicYearId: yearId ?? null } })}
+        onSubmit={(body) => save.mutateAsync({ id: editor.row?.id, body })}
       />
     </div>
   );

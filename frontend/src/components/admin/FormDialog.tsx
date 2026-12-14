@@ -108,7 +108,8 @@ export function FormDialog(props: {
   initial?: Initial;
   check?: CrossCheck;
   submitLabel?: string;
-  success: string;
+  /** The toast on success; a function reads what onSubmit returned, e.g. a count. */
+  success: string | ((result: unknown) => string);
   onSubmit: (body: SubmitValues) => Promise<unknown>;
 }) {
   return (
@@ -150,8 +151,8 @@ function FormBody({
   const submit = async (values: FormValues) => {
     setFailure(null);
     try {
-      await onSubmit(toBody(fields, values));
-      toast.success(success);
+      const result = await onSubmit(toBody(fields, values));
+      toast.success(typeof success === 'function' ? success(result) : success);
       onOpenChange(false);
     } catch (e) {
       setFailure(errorMessage(e, 'Could not save'));

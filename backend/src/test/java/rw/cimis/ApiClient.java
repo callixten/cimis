@@ -63,5 +63,16 @@ public final class ApiClient {
         return rest.exchange(path, method, new HttpEntity<>(json, headers), String.class);
     }
 
+    /** A call made in the academic year the header's year switch selected. */
+    public ResponseEntity<String> inYear(final HttpMethod method, final String path, final String token,
+            final String yearId, final String json) {
+        final HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.setBearerAuth(token);
+        headers.add(YEAR_HEADER, yearId);
+        return rest.exchange(path, method, new HttpEntity<>(json, headers), String.class);
+    }
+
     public static final String VIEW_AS_COOKIE = "cimis_view_as";
+    public static final String YEAR_HEADER = "X-Academic-Year";
 }

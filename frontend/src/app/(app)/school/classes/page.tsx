@@ -1,18 +1,17 @@
 'use client';
 
-import { useState } from 'react';
-
 import { EntityTable } from '@/components/admin/EntityTable';
 import { FormDialog, type FieldSpec } from '@/components/admin/FormDialog';
 import { useEditor } from '@/components/admin/useEditor';
 import { PageHeader } from '@/components/layout/PageHeader';
-import { YearSelect } from '@/components/school/YearSelect';
+import { CopyFromLastYearButton } from '@/components/school/CopyFromLastYearButton';
 import { Badge, Card, CardContent } from '@/components/ui';
+import { useAcademicYear } from '@/context/AcademicYearContext';
 import { useSaveClass, useSchoolClasses, useSchoolLookups, useSetClassActive } from '@/hooks/rq/useSchool';
 import type { SchoolClass } from '@/types/school';
 
 export default function SchoolClassesPage() {
-  const [yearId, setYearId] = useState<string>();
+  const { year, yearId } = useAcademicYear();
   const lookups = useSchoolLookups();
   const classes = useSchoolClasses(yearId);
   const save = useSaveClass();
@@ -26,13 +25,6 @@ export default function SchoolClassesPage() {
     Boolean(levels.find((l) => l.id === v.levelId)?.hasCombinations);
 
   const fields: FieldSpec[] = [
-    {
-      name: 'academicYearId',
-      label: 'Academic year',
-      kind: 'select',
-      required: true,
-      options: (lookups.data?.years ?? []).map((y) => ({ value: y.id, label: y.name })),
-    },
     {
       name: 'levelId',
       label: 'Level',
@@ -71,13 +63,12 @@ export default function SchoolClassesPage() {
     <div className="space-y-4">
       <PageHeader
         title="Classes"
-        description="The classes (streams) of your school in each academic year. A class follows the courses of its grade."
-        actions={<YearSelect value={yearId} onChange={setYearId} />}
+        description="The classes (streams) of your school in the academic year chosen at the top. A class follows the courses of its grade."
       />
       <Card>
         <CardContent className="pt-4">
           <EntityTable
-            title="Classes this year"
+            title={`Classes of ${year?.name ?? 'this year'}`}
             noun="class"
             rows={classes.data}
             loading={classes.isLoading || !yearId}
@@ -103,6 +94,7 @@ export default function SchoolClassesPage() {
             ]}
             nameOf={(c) => c.name}
             onAdd={editor.create}
+            extraActions={<CopyFromLastYearButton kind="classes" small />}
             onEdit={editor.edit}
             onToggle={(c, active) => toggle.mutateAsync({ id: c.id, active })}
             togglePending={toggle.isPending}
@@ -114,7 +106,7 @@ export default function SchoolClassesPage() {
         onOpenChange={editor.setOpen}
         title={editor.row ? `Edit ${editor.row.name}` : 'New class'}
         fields={fields}
-        initial={editor.row ?? { academicYearId: yearId }}
+        initial={editor.row ?? {}}
         submitLabel={editor.row ? 'Save changes' : 'Create class'}
         success={editor.row ? 'Class saved' : 'Class created'}
         onSubmit={(body) => save.mutateAsync({ id: editor.row?.id, body })}

@@ -4,11 +4,14 @@ import { FormDialog, type FieldSpec } from '@/components/admin/FormDialog';
 import { useSaveCurriculum } from '@/hooks/rq/useAdminCurriculum';
 import type { Outcome, Topic, Unit } from '@/types/admin';
 
-/** What the tree is editing: a kind, the row (null to add) and, when adding, its parent. */
+/**
+ * What the tree is editing: a kind, the row (null to add) and, when adding, its parent and the
+ * next free number. Lessons are the curriculum's topics.
+ */
 export type TreeEdit =
-  | { kind: 'units'; row: Unit | null; parentId: string }
-  | { kind: 'topics'; row: Topic | null; parentId: string }
-  | { kind: 'outcomes'; row: Outcome | null; parentId: string };
+  | { kind: 'units'; row: Unit | null; parentId: string; next?: number }
+  | { kind: 'topics'; row: Topic | null; parentId: string; next?: number }
+  | { kind: 'outcomes'; row: Outcome | null; parentId: string; next?: number };
 
 const UNIT_FIELDS: FieldSpec[] = [
   { name: 'unitNo', label: 'Unit number', kind: 'number', required: true, min: 1, max: 99 },
@@ -16,7 +19,7 @@ const UNIT_FIELDS: FieldSpec[] = [
   { name: 'keyCompetence', label: 'Key competence', kind: 'textarea', maxLength: 500 },
 ];
 const TOPIC_FIELDS: FieldSpec[] = [
-  { name: 'topicNo', label: 'Topic number', kind: 'number', required: true, min: 1, max: 99 },
+  { name: 'topicNo', label: 'Lesson number', kind: 'number', required: true, min: 1, max: 99 },
   { name: 'title', label: 'Title', required: true, maxLength: 200 },
   {
     name: 'plannedPeriods',
@@ -25,7 +28,7 @@ const TOPIC_FIELDS: FieldSpec[] = [
     required: true,
     min: 1,
     max: 200,
-    hint: 'The most this topic can count towards coverage; extra lessons never complete another topic.',
+    hint: 'The most this lesson can count towards coverage; extra periods never complete another lesson.',
   },
   {
     name: 'plannedTermNo',
@@ -54,7 +57,7 @@ const OUTCOME_FIELDS: FieldSpec[] = [
 
 const META = {
   units: { noun: 'unit', fields: UNIT_FIELDS, parentKey: 'syllabusId' },
-  topics: { noun: 'topic', fields: TOPIC_FIELDS, parentKey: 'unitId' },
+  topics: { noun: 'lesson', fields: TOPIC_FIELDS, parentKey: 'unitId' },
   outcomes: { noun: 'learning outcome', fields: OUTCOME_FIELDS, parentKey: 'topicId' },
 } as const;
 
@@ -65,7 +68,16 @@ function parentOf(edit: TreeEdit): string {
   return edit.row.topicId;
 }
 
-/** One dialog for the three levels of the tree; a row never moves to another parent. */
+function initialFor(edit: TreeEdit | null): object | undefined {
+  if (!edit) return undefined;
+  if (edit.row) return edit.row;
+  const next = edit.next ?? 1;
+  if (edit.kind === 'units') return { unitNo: next };
+  if (edit.kind === 'topics') return { topicNo: next, plannedTermNo: 1 };
+  return { seqNo: next, kind: 'KNOWLEDGE' };
+}
+
+/** One dialog for units, lessons and learning outcomes; a row never moves to another parent. */
 export function TreeDialog({ edit, onClose }: { edit: TreeEdit | null; onClose: () => void }) {
   const save = useSaveCurriculum();
   const meta = edit ? META[edit.kind] : META.units;
@@ -77,11 +89,11 @@ export function TreeDialog({ edit, onClose }: { edit: TreeEdit | null; onClose: 
       title={edit?.row ? `Edit ${meta.noun}` : `New ${meta.noun}`}
       description={
         edit?.kind === 'topics'
-          ? 'Planned periods are the denominator of every coverage figure for this syllabus.'
+          ? 'Planned periods are the denominator of every coverage figure for this subject and grade.'
           : undefined
       }
       fields={meta.fields}
-      initial={edit?.row ?? (edit?.kind === 'outcomes' ? { kind: 'KNOWLEDGE' } : undefined)}
+      initial={initialFor(edit)}
       success={`${meta.noun[0].toUpperCase()}${meta.noun.slice(1)} saved`}
       onSubmit={(body) =>
         save.mutateAsync({ kind: edit!.kind, id: edit!.row?.id, body: { ...body, [meta.parentKey]: parentOf(edit!) } })

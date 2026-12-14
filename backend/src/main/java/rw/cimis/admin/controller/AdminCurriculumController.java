@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import rw.cimis.admin.dto.BulkTopicsRequest;
 import rw.cimis.admin.dto.CurriculumVersionDto;
 import rw.cimis.admin.dto.CurriculumVersionRequest;
 import rw.cimis.admin.dto.OutcomeDto;
@@ -95,6 +96,13 @@ public class AdminCurriculumController {
     public ResponseEntity<TopicDto> createTopic(@CurrentUser final CurrentUserContext caller,
             @RequestBody @Valid final TopicRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.saveTopic(caller, null, request));
+    }
+
+    /** Several lessons for one unit at once, numbered after its last lesson. */
+    @PostMapping("/units/{unitId}/topics/bulk")
+    public ResponseEntity<List<TopicDto>> addTopics(@CurrentUser final CurrentUserContext caller,
+            @PathVariable final UUID unitId, @RequestBody @Valid final BulkTopicsRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(service.addTopics(caller, unitId, request));
     }
 
     @PutMapping("/topics/{id}")

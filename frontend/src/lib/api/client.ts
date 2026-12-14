@@ -14,6 +14,21 @@ const client: AxiosInstance = axios.create({
   withCredentials: true,
 });
 
+/**
+ * The academic year chosen in the header's year switch, sent on every request. Unset means
+ * the current year; the backend refuses a year that is not open yet.
+ */
+let academicYearId: string | null = null;
+
+export function setAcademicYear(id: string | null) {
+  academicYearId = id;
+}
+
+client.interceptors.request.use((config) => {
+  if (academicYearId) config.headers.set('X-Academic-Year', academicYearId);
+  return config;
+});
+
 /** Endpoints that own their 401: a failed login is a message on the form, not a redirect. */
 const SELF_HANDLED_401 = ['/auth/login', '/auth/logout', '/auth/change-password', '/auth/me'];
 

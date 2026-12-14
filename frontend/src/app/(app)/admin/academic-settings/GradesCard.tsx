@@ -8,11 +8,10 @@ import {
   useLevels,
   useSaveAcademic,
   useSetAcademicActive,
-  useSubjects,
 } from '@/hooks/rq/useAdminCurriculum';
 import { BAND_LEVEL_CODE } from '@/lib/format';
 import type { LevelBand } from '@/types';
-import type { Grade, Subject } from '@/types/admin';
+import type { Grade } from '@/types/admin';
 
 const BANDS: { value: LevelBand; label: string }[] = [
   { value: 'NURSERY', label: 'Nursery (N1-N3)' },
@@ -23,21 +22,14 @@ const BANDS: { value: LevelBand; label: string }[] = [
   { value: 'TVET', label: 'TVET (e.g. L3-L5)' },
 ];
 
-const SUBJECT_FIELDS: FieldSpec[] = [
-  { name: 'code', label: 'Code', required: true, maxLength: 16, placeholder: 'MATH' },
-  { name: 'name', label: 'Name', required: true, maxLength: 100 },
-];
-
 const code = (r: { code: string }) => <span className="font-mono text-xs">{r.code}</span>;
 
-/** Grades (each in a level) and subjects: the two catalogues every syllabus is built from. */
-export function CataloguesCard() {
+/** Grades, each in a level. A syllabus is one subject taught in one grade. */
+export function GradesCard() {
   const grades = useGrades();
-  const subjects = useSubjects();
   const save = useSaveAcademic();
   const toggle = useSetAcademicActive();
   const grade = useEditor<Grade>();
-  const subject = useEditor<Subject>();
   const levels = useLevels();
 
   // A built-in level takes only its own bands (Primary: P1-P3, P4-P6); a level added later takes any.
@@ -92,23 +84,6 @@ export function CataloguesCard() {
         onToggle={(g, active) => toggle.mutateAsync({ kind: 'grades', id: g.id, active })}
         togglePending={toggle.isPending}
       />
-      <EntityTable
-        title="Subjects"
-        noun="subject"
-        rows={subjects.data}
-        loading={subjects.isLoading}
-        error={subjects.error}
-        onRetry={() => void subjects.refetch()}
-        columns={[
-          { header: 'Code', cell: code },
-          { header: 'Name', cell: (s) => <span className="font-medium text-slate-900">{s.name}</span> },
-        ]}
-        nameOf={(s) => s.name}
-        onAdd={subject.create}
-        onEdit={subject.edit}
-        onToggle={(s, active) => toggle.mutateAsync({ kind: 'subjects', id: s.id, active })}
-        togglePending={toggle.isPending}
-      />
 
       <FormDialog
         open={grade.open}
@@ -118,15 +93,6 @@ export function CataloguesCard() {
         initial={grade.row ?? undefined}
         success="Grade saved"
         onSubmit={(body) => save.mutateAsync({ kind: 'grades', id: grade.row?.id, body })}
-      />
-      <FormDialog
-        open={subject.open}
-        onOpenChange={subject.setOpen}
-        title={subject.row ? `Edit ${subject.row.name}` : 'New subject'}
-        fields={SUBJECT_FIELDS}
-        initial={subject.row ?? undefined}
-        success="Subject saved"
-        onSubmit={(body) => save.mutateAsync({ kind: 'subjects', id: subject.row?.id, body })}
       />
     </div>
   );

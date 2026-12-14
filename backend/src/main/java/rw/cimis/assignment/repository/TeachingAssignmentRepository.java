@@ -66,6 +66,17 @@ public interface TeachingAssignmentRepository extends JpaRepository<TeachingAssi
 
     long countByTeacherUserIdAndState(UUID teacherUserId, rw.cimis.common.domain.EEntityState state);
 
+    /** A teacher's active assignments in classes of one academic year. */
+    @Query(value = """
+            SELECT count(*) FROM teaching_assignment ta
+            JOIN class_group cg ON cg.id = ta.class_group_id
+            WHERE ta.teacher_user_id = :teacherId
+              AND ta.state = 'ACTIVE'
+              AND cg.academic_year_id = :academicYearId
+            """, nativeQuery = true)
+    long countActiveForTeacherInYear(@Param("teacherId") UUID teacherId,
+            @Param("academicYearId") UUID academicYearId);
+
     /** Everything a screen needs to label an assignment, in one row. */
     interface AssignmentView {
         UUID getAssignmentId();

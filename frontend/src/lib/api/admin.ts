@@ -2,6 +2,7 @@ import client from './client';
 import type { OrgLevel, Page, ViewAs } from '@/types';
 import type {
   AdminUser,
+  BulkResetBody,
   AuditFilters,
   AuditRecord,
   CreateUserBody,
@@ -30,8 +31,12 @@ export const adminUsersApi = {
     client.get<Page<AdminUser>>('/admin/users', { params: params(filters, page, 20) }).then((r) => r.data),
   create: (body: CreateUserBody) => client.post<AdminUser>('/admin/users', body).then((r) => r.data),
   update: (id: string, body: UserBody) => client.put<AdminUser>(`/admin/users/${id}`, body).then((r) => r.data),
-  resetPassword: (id: string, temporaryPassword: string) =>
-    client.post<AdminUser>(`/admin/users/${id}/reset-password`, { temporaryPassword }).then((r) => r.data),
+  /** mustChange false lets the owner keep using the password. */
+  resetPassword: (id: string, temporaryPassword: string, mustChange: boolean) =>
+    client.post<AdminUser>(`/admin/users/${id}/reset-password`, { temporaryPassword, mustChange }).then((r) => r.data),
+  /** One password for every active account of a level, optionally within a district. */
+  resetPasswords: (body: BulkResetBody) =>
+    client.post<{ reset: number }>('/admin/users/reset-password', body).then((r) => r.data),
   setActive: (id: string, active: boolean) =>
     client.post<AdminUser>(`/admin/users/${id}/${active ? 'activate' : 'deactivate'}`).then((r) => r.data),
   unlock: (id: string) => client.post<AdminUser>(`/admin/users/${id}/unlock`).then((r) => r.data),

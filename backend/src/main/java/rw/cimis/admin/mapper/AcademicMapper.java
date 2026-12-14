@@ -18,7 +18,8 @@ public final class AcademicMapper {
     }
 
     public static AcademicYearDto toDto(final AcademicYear y) {
-        return new AcademicYearDto(y.getId(), y.getName(), y.getStartDate(), y.getEndDate(), y.isActive());
+        return new AcademicYearDto(y.getId(), y.getName(), y.getStartDate(), y.getEndDate(), y.getStatus(),
+                y.isActive());
     }
 
     public static TermDto toDto(final Term t) {

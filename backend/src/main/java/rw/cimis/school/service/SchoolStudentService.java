@@ -40,7 +40,7 @@ public class SchoolStudentService {
             final String q, final UUID classGroupId, final EEntityState state, final int page, final int size) {
         final String pattern = q == null || q.isBlank() ? "" : "%" + q.trim().toLowerCase() + "%";
         return PageResponseDto.from(studentRepository.search(context.schoolOf(caller),
-                context.yearOrCurrent(academicYearId), pattern, classGroupId == null ? "" : classGroupId.toString(),
+                context.yearOrSelected(academicYearId), pattern, classGroupId == null ? "" : classGroupId.toString(),
                 state == null ? "" : state.name(), PageRequestUtils.unsortedClamped(page, size)),
                 v -> new StudentDto(v.getId(), v.getStudentCode(), v.getFullName(), v.getSex(), v.getDateOfBirth(),
                         v.getGuardianPhone(), v.getClassGroupId(), v.getClassGroupName(), "ACTIVE".equals(v.getState())));
@@ -55,7 +55,7 @@ public class SchoolStudentService {
         place(student, request);
         auditService.record(caller.userId(), "STUDENT_REGISTERED", "student", student.getId(),
                 student.getStudentCode());
-        return view(student, request.academicYearId());
+        return view(student, context.yearOrSelected(request.academicYearId()));
     }
 
     @Transactional
@@ -65,7 +65,7 @@ public class SchoolStudentService {
         studentRepository.saveAndFlush(student);
         place(student, request);
         auditService.record(caller.userId(), "STUDENT_UPDATED", "student", id, null);
-        return view(student, request.academicYearId());
+        return view(student, context.yearOrSelected(request.academicYearId()));
     }
 
     @Transactional
@@ -75,7 +75,7 @@ public class SchoolStudentService {
         studentRepository.saveAndFlush(student);
         auditService.record(caller.userId(), active ? "STUDENT_ACTIVATED" : "STUDENT_DEACTIVATED", "student", id,
                 null);
-        return view(student, context.currentYear().getId());
+        return view(student, context.selectedYear().getId());
     }
 
     private void apply(final Student student, final StudentRequest request) {
@@ -89,7 +89,7 @@ public class SchoolStudentService {
 
     /** Puts the student in the requested class for the year, or takes them out of any class. */
     private void place(final Student student, final StudentRequest request) {
-        final UUID yearId = context.requireYear(request.academicYearId()).getId();
+        final UUID yearId = context.yearOrSelected(request.academicYearId());
         if (request.classGroupId() != null) {
             final ClassGroup group = context.requireClass(student.getSchoolId(), request.classGroupId());
             if (!group.getAcademicYearId().equals(yearId)) {

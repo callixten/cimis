@@ -2,6 +2,8 @@ package rw.cimis.academic.service;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.Comparator;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -38,6 +40,34 @@ public class CalendarService {
         final Term term = termRepository.findOrderedForDay(today()).stream().findFirst()
                 .orElseThrow(() -> new BusinessRuleException(
                         "No academic calendar is configured yet. Ask a system administrator to add the terms."));
+        return calendarFor(term);
+    }
+
+    /** Today, clamped to the year: a closed year is seen as of its last day. */
+    public LocalDate asOf(final AcademicYear year) {
+        final LocalDate today = today();
+        if (today.isBefore(year.getStartDate())) {
+            return year.getStartDate();
+        }
+        return today.isAfter(year.getEndDate()) ? year.getEndDate() : today;
+    }
+
+    /**
+     * The term of {@code year} containing {@link #asOf}; between terms, the next one to start;
+     * after the last, the most recent one (so a closed year shows its final figures).
+     */
+    @Transactional(readOnly = true)
+    public TermCalendar termFor(final AcademicYear year) {
+        final LocalDate day = asOf(year);
+        final List<Term> terms = termRepository.findByAcademicYearIdOrderByTermNo(year.getId()).stream()
+                .filter(Term::isActive).toList();
+        final Term term = terms.stream()
+                .filter(t -> !day.isBefore(t.getStartDate()) && !day.isAfter(t.getEndDate())).findFirst()
+                .or(() -> terms.stream().filter(t -> t.getStartDate().isAfter(day))
+                        .min(Comparator.comparing(Term::getStartDate)))
+                .or(() -> terms.stream().max(Comparator.comparing(Term::getEndDate)))
+                .orElseThrow(() -> new BusinessRuleException("The " + year.getName()
+                        + " academic year has no terms yet. Ask a system administrator to add them."));
         return calendarFor(term);
     }
 

@@ -118,6 +118,17 @@ export interface LookupOption {
   name: string;
 }
 
+/** What "Copy from last year" did. */
+export interface CopyResult {
+  fromYear: string;
+  toYear: string;
+  copied: number;
+  skipped: number;
+}
+
+/** What "Copy from last year" can bring forward. */
+export type CopyKind = 'classes' | 'teachers';
+
 export interface SchoolLookups {
   currentYearId: string;
   years: LookupOption[];

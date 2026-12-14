@@ -11,6 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import rw.cimis.admin.dto.AdminUserDto;
+import rw.cimis.admin.dto.BulkResetPasswordRequest;
+import rw.cimis.admin.dto.BulkResetResultDto;
 import rw.cimis.admin.dto.CreateUserRequest;
 import rw.cimis.admin.dto.RoleDto;
 import rw.cimis.admin.dto.UpdateUserRequest;
@@ -25,6 +27,7 @@ import rw.cimis.common.util.PageRequestUtils;
 import rw.cimis.organization.repository.DistrictRepository;
 import rw.cimis.organization.repository.SchoolRepository;
 import rw.cimis.organization.repository.SectorRepository;
+import rw.cimis.school.service.StaffRosterService;
 import rw.cimis.security.domain.AppUser;
 import rw.cimis.security.domain.EUserRole;
 import rw.cimis.security.model.CurrentUserContext;
@@ -58,6 +61,7 @@ public class AdminUserService {
     private final SchoolRepository schoolRepository;
     private final AccountOps accountOps;
     private final AuditService auditService;
+    private final StaffRosterService rosterService;
 
     @Transactional(readOnly = true)
     public PageResponseDto<AdminUserDto> search(final String q, final EUserRole role, final EEntityState state,
@@ -90,6 +94,7 @@ public class AdminUserService {
         applyProfile(user, request.fullName(), request.email(), request.phone());
         applyScope(user, request.role(), request.districtId(), request.sectorId(), request.schoolId());
         userRepository.saveAndFlush(user);
+        joinRoster(user);
 
         auditService.record(caller.userId(), "USER_CREATED", "app_user", user.getId(),
                 user.getUsername() + " as " + user.getRole());
@@ -115,6 +120,7 @@ public class AdminUserService {
             revokeSessions(user);
         }
         userRepository.saveAndFlush(user);
+        joinRoster(user);
 
         auditService.record(caller.userId(), accessChanged ? "USER_ACCESS_CHANGED" : "USER_UPDATED", "app_user", id,
                 accessChanged ? previousRole + " -> " + user.getRole() : null);
@@ -122,12 +128,48 @@ public class AdminUserService {
     }
 
     @Transactional
-    public AdminUserDto resetPassword(final CurrentUserContext caller, final UUID id, final String temporaryPassword) {
+    public AdminUserDto resetPassword(final CurrentUserContext caller, final UUID id, final String temporaryPassword,
+            final boolean mustChange) {
         final AppUser user = load(id);
-        accountOps.resetPassword(user, temporaryPassword);
+        accountOps.resetPassword(user, temporaryPassword, mustChange);
         userRepository.saveAndFlush(user);
-        auditService.record(caller.userId(), "USER_PASSWORD_RESET", "app_user", id, null);
+        auditService.record(caller.userId(), "USER_PASSWORD_RESET", "app_user", id,
+                mustChange ? "must change at next sign-in" : "may keep the password");
         return view(id);
+    }
+
+    /**
+     * One temporary password for every active account of a level, optionally within a district,
+     * sector or school. Never the caller, and never System Administrators: their accounts are
+     * reset one at a time, so no single action can lock out every administrator.
+     */
+    @Transactional
+    public BulkResetResultDto resetPasswords(final CurrentUserContext caller, final BulkResetPasswordRequest r) {
+        if (r.role() == EUserRole.SYSTEM_ADMIN) {
+            throw new BusinessRuleException("Reset System Administrator passwords one account at a time.");
+        }
+        final java.util.List<AppUser> users = userRepository.findAllById(userRepository.findIdsInScope("",
+                r.role().name(), EEntityState.ACTIVE.name(), text(r.districtId()), text(r.sectorId()),
+                text(r.schoolId()))).stream().filter(u -> !u.getId().equals(caller.userId())).toList();
+        if (users.isEmpty()) {
+            throw new BusinessRuleException("No active accounts match that level and area. Change the filters.");
+        }
+        accountOps.resetPasswords(users, r.temporaryPassword(), r.mustChangeOrDefault());
+        userRepository.saveAllAndFlush(users);
+        auditService.record(caller.userId(), "USER_PASSWORDS_RESET", "app_user", null,
+                users.size() + " " + r.role() + " account(s)" + scopeNote(r)
+                        + (r.mustChangeOrDefault() ? ", must change at next sign-in" : ", may keep the password"));
+        return new BulkResetResultDto(users.size());
+    }
+
+    private static String scopeNote(final BulkResetPasswordRequest r) {
+        if (r.schoolId() != null) {
+            return " in school " + r.schoolId();
+        }
+        if (r.sectorId() != null) {
+            return " in sector " + r.sectorId();
+        }
+        return r.districtId() != null ? " in district " + r.districtId() : " nationwide";
     }
 
     @Transactional
@@ -151,6 +193,13 @@ public class AdminUserService {
         userRepository.saveAndFlush(user);
         auditService.record(caller.userId(), "USER_UNLOCKED", "app_user", id, null);
         return view(id);
+    }
+
+    /** School staff join the current year's roster of their school (Staff screen). */
+    private void joinRoster(final AppUser user) {
+        if (user.getSchoolId() != null && user.getPosition() != null) {
+            rosterService.enrolInCurrentYear(user.getSchoolId(), user.getId());
+        }
     }
 
     private void applyProfile(final AppUser user, final String fullName, final String email, final String phone) {

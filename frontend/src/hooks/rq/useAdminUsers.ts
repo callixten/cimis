@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { adminUsersApi } from '@/lib/api/admin';
-import type { CreateUserBody, UserBody, UserFilters } from '@/types/admin';
+import type { BulkResetBody, CreateUserBody, UserBody, UserFilters } from '@/types/admin';
 import { queryKeys } from './keys';
 
 export function useAdminUsers(filters: UserFilters, page: number) {
@@ -38,10 +38,15 @@ export function useSaveUser() {
 export function useResetPassword() {
   const invalidate = useInvalidateUsers();
   return useMutation({
-    mutationFn: ({ id, temporaryPassword }: { id: string; temporaryPassword: string }) =>
-      adminUsersApi.resetPassword(id, temporaryPassword),
+    mutationFn: ({ id, temporaryPassword, mustChange }: { id: string; temporaryPassword: string; mustChange: boolean }) =>
+      adminUsersApi.resetPassword(id, temporaryPassword, mustChange),
     onSuccess: invalidate,
   });
+}
+
+export function useResetPasswords() {
+  const invalidate = useInvalidateUsers();
+  return useMutation({ mutationFn: (body: BulkResetBody) => adminUsersApi.resetPasswords(body), onSuccess: invalidate });
 }
 
 export function useSetUserActive() {

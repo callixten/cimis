@@ -1,13 +1,14 @@
 'use client';
 
 import { useDeferredValue, useState } from 'react';
-import { UserPlus } from 'lucide-react';
+import { KeyRound, UserPlus } from 'lucide-react';
 
 import { PageHeader } from '@/components/layout/PageHeader';
 import { Button, Card, CardContent, Empty, ErrorState, Pagination, SkeletonTable } from '@/components/ui';
 import { useAdminUsers } from '@/hooks/rq/useAdminUsers';
 import { errorMessage } from '@/lib/api/client';
 import type { AdminUser, UserFilters as Filters } from '@/types/admin';
+import { BulkResetDialog } from './BulkResetDialog';
 import { ResetPasswordDialog } from './ResetPasswordDialog';
 import { UserFilters } from './UserFilters';
 import { UserFormDialog } from './UserFormDialog';
@@ -21,6 +22,7 @@ export default function AdminUsersPage() {
   const [editing, setEditing] = useState<AdminUser | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [resetting, setResetting] = useState<AdminUser | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
 
   const openForm = (user: AdminUser | null) => {
     setEditing(user);
@@ -33,10 +35,16 @@ export default function AdminUsersPage() {
         title="Accounts"
         description="Every person who signs in to CIMIS, with the role and unit that decide what they see."
         actions={
-          <Button onClick={() => openForm(null)}>
-            <UserPlus className="h-4 w-4" aria-hidden />
-            New account
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={() => setBulkOpen(true)}>
+              <KeyRound className="h-4 w-4" aria-hidden />
+              Reset a level&rsquo;s passwords
+            </Button>
+            <Button onClick={() => openForm(null)}>
+              <UserPlus className="h-4 w-4" aria-hidden />
+              New account
+            </Button>
+          </div>
         }
       />
 
@@ -71,6 +79,7 @@ export default function AdminUsersPage() {
 
       <UserFormDialog open={formOpen} user={editing} onOpenChange={setFormOpen} />
       <ResetPasswordDialog user={resetting} onClose={() => setResetting(null)} />
+      <BulkResetDialog open={bulkOpen} onOpenChange={setBulkOpen} />
     </>
   );
 }

@@ -17,6 +17,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import rw.cimis.admin.dto.ResetPasswordRequest;
 import rw.cimis.common.dto.PageResponseDto;
+import rw.cimis.school.dto.CopyResultDto;
 import rw.cimis.school.dto.CreateStaffRequest;
 import rw.cimis.school.dto.StaffDto;
 import rw.cimis.school.dto.UpdateStaffRequest;
@@ -46,6 +47,19 @@ public class SchoolStaffController {
     public ResponseEntity<StaffDto> create(@CurrentUser final CurrentUserContext caller,
             @RequestBody @Valid final CreateStaffRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(service.create(caller, request));
+    }
+
+    /** Brings last year's staff onto the roster of the year selected in the header's year switch. */
+    @PostMapping("/copy-from-last-year")
+    public ResponseEntity<CopyResultDto> copyFromLastYear(@CurrentUser final CurrentUserContext caller) {
+        return ResponseEntity.ok(service.copyFromLastYear(caller));
+    }
+
+    /** Takes a staff member off the selected year's roster; the account stays. */
+    @PostMapping("/{id}/leave-year")
+    public ResponseEntity<Void> leaveYear(@CurrentUser final CurrentUserContext caller, @PathVariable final UUID id) {
+        service.leaveYear(caller, id);
+        return ResponseEntity.noContent().build();
     }
 
     @PutMapping("/{id}")

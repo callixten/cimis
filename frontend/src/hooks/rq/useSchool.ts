@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { schoolApi } from '@/lib/api/school';
-import type { FormBody, SchoolProfileBody, StaffFilters, StudentFilters } from '@/types/school';
+import type { CopyKind, FormBody, SchoolProfileBody, StaffFilters, StudentFilters } from '@/types/school';
 import { queryKeys } from './keys';
 
 /** Every school screen reads the counts and pickers too, so a change refreshes the whole area. */
@@ -27,6 +27,16 @@ export function useUploadLogo() {
 export function useDeleteLogo() {
   const invalidate = useInvalidateSchool();
   return useMutation({ mutationFn: () => schoolApi.deleteLogo(), onSuccess: invalidate });
+}
+
+export function useCopyFromLastYear() {
+  const invalidate = useInvalidateSchool();
+  return useMutation({ mutationFn: (kind: CopyKind) => schoolApi.copyFromLastYear(kind), onSuccess: invalidate });
+}
+
+export function useLeaveYear() {
+  const invalidate = useInvalidateSchool();
+  return useMutation({ mutationFn: (id: string) => schoolApi.leaveYear(id), onSuccess: invalidate });
 }
 
 export function useSchoolLookups() {

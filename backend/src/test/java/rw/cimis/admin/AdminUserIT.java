@@ -138,6 +138,47 @@ class AdminUserIT extends AbstractIntegrationTest {
         assertThat(roles.get(4).get("activeUsers").asInt()).isEqualTo(2);
     }
 
+    @Test
+    void an_administrator_chooses_whether_a_reset_password_must_change() throws Exception {
+        final ResponseEntity<String> kept = api.post("/api/v1/admin/users/" + HT_NYAMIRAMBO_ID + "/reset-password",
+                sysadmin, "{\"temporaryPassword\":\"Kigali#2027\",\"mustChange\":false}");
+        assertThat(kept.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(json(kept.getBody()).get("mustChangePassword").asBoolean()).isFalse();
+        assertThat(signIn("ht.nyamirambo", "Kigali#2027")).isEqualTo(HttpStatus.OK);
+
+        // Without the choice, the owner must replace it (the default, as before).
+        final ResponseEntity<String> forced = api.post("/api/v1/admin/users/" + HT_NYAMIRAMBO_ID
+                + "/reset-password", sysadmin, "{\"temporaryPassword\":\"Kigali#2028\"}");
+        assertThat(json(forced.getBody()).get("mustChangePassword").asBoolean()).isTrue();
+    }
+
+    @Test
+    void a_bulk_reset_gives_one_level_the_same_password() throws Exception {
+        final ResponseEntity<String> result = api.post("/api/v1/admin/users/reset-password", sysadmin,
+                "{\"role\":\"HEAD_TEACHER\",\"districtId\":\"%s\",\"temporaryPassword\":\"Shared#2027\"}"
+                        .formatted(GASABO));
+        assertThat(result.getStatusCode()).isEqualTo(HttpStatus.OK);
+        // Only Gasabo's head teachers: Kacyiru is in Gasabo, Nyamirambo is not.
+        assertThat(json(result.getBody()).get("reset").asInt()).isEqualTo(1);
+        assertThat(signIn("ht.kacyiru", "Shared#2027")).isEqualTo(HttpStatus.OK);
+        assertThat(signIn("ht.nyamirambo", ApiClient.PASSWORD)).isEqualTo(HttpStatus.OK);
+        // Other levels keep their passwords.
+        assertThat(signIn("uwimana.marie", ApiClient.PASSWORD)).isEqualTo(HttpStatus.OK);
+        assertThat(audit("USER_PASSWORDS_RESET")).isEqualTo(1);
+
+        assertThat(api.post("/api/v1/admin/users/reset-password", sysadmin,
+                "{\"role\":\"SYSTEM_ADMIN\",\"temporaryPassword\":\"Shared#2027\"}").getStatusCode())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(api.post("/api/v1/admin/users/reset-password", api.login("national"),
+                "{\"role\":\"TEACHER\",\"temporaryPassword\":\"Shared#2027\"}").getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN);
+    }
+
+    private HttpStatus signIn(final String username, final String password) {
+        return HttpStatus.valueOf(api.call(org.springframework.http.HttpMethod.POST, "/api/v1/auth/login", null,
+                "{\"username\":\"%s\",\"password\":\"%s\"}".formatted(username, password)).getStatusCode().value());
+    }
+
     private int audit(final String action) {
         final Integer count = jdbc.queryForObject("SELECT count(*) FROM audit_record WHERE action = ?",
                 Integer.class, action);

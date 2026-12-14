@@ -2,6 +2,7 @@ import client from './client';
 import type {
   AcademicKind,
   AcademicYear,
+  BulkLessonsBody,
   CalendarBreak,
   Combination,
   CurriculumKind,
@@ -25,6 +26,9 @@ function save<T>(path: string, id: string | undefined, body: unknown) {
 
 export const adminAcademicApi = {
   years: () => client.get<AcademicYear[]>('/admin/academic/years').then((r) => r.data),
+  openYear: (id: string) => client.post<AcademicYear>(`/admin/academic/years/${id}/open`).then((r) => r.data),
+  /** The years the header switch offers: current and closed, newest first. Every role. */
+  selectableYears: () => client.get<AcademicYear[]>('/academic-years').then((r) => r.data),
   terms: (yearId: string) => client.get<Term[]>(`/admin/academic/years/${yearId}/terms`).then((r) => r.data),
   breaks: (termId: string) =>
     client.get<CalendarBreak[]>(`/admin/academic/terms/${termId}/breaks`).then((r) => r.data),
@@ -50,6 +54,9 @@ export const adminCurriculumApi = {
     id: string | undefined,
     body: unknown,
   ) => save<T>(`/admin/curriculum/${kind}`, id, body),
+  /** Several lessons (topics) for one unit, numbered after its last lesson. All or none. */
+  bulkTopics: (unitId: string, body: BulkLessonsBody) =>
+    client.post<Topic[]>(`/admin/curriculum/units/${unitId}/topics/bulk`, body).then((r) => r.data),
   setActive: (kind: CurriculumKind, id: string, active: boolean) =>
     client.post<void>(`/admin/curriculum/${kind}/${id}/${active ? 'activate' : 'deactivate'}`).then(() => undefined),
 };

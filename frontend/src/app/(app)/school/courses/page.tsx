@@ -1,16 +1,14 @@
 'use client';
 
-import { useState } from 'react';
-
 import { PageHeader } from '@/components/layout/PageHeader';
-import { YearSelect } from '@/components/school/YearSelect';
 import { Empty, ErrorState, SkeletonCards } from '@/components/ui';
+import { useAcademicYear } from '@/context/AcademicYearContext';
 import { useCourseAllocation, useSchoolLookups } from '@/hooks/rq/useSchool';
 import { errorMessage } from '@/lib/api/client';
 import { ClassCoursesCard } from './ClassCoursesCard';
 
 export default function SchoolCoursesPage() {
-  const [yearId, setYearId] = useState<string>();
+  const { year, yearId } = useAcademicYear();
   const lookups = useSchoolLookups();
   const allocation = useCourseAllocation(yearId);
   const teachers = lookups.data?.teachers ?? [];
@@ -19,8 +17,7 @@ export default function SchoolCoursesPage() {
     <div className="space-y-4">
       <PageHeader
         title="Course allocation"
-        description="Choose who teaches each course of each class. Courses and their periods per week come from the national curriculum."
-        actions={<YearSelect value={yearId} onChange={setYearId} />}
+        description={`Choose who teaches each course of each class in ${year?.name ?? 'the selected year'}. Courses and their periods per week come from the national curriculum.`}
       />
       {allocation.isLoading || !yearId ? (
         <SkeletonCards />

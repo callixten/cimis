@@ -9,6 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import lombok.RequiredArgsConstructor;
 import rw.cimis.academic.service.CalendarService;
+import rw.cimis.academic.service.TermCalendar;
+import rw.cimis.academic.service.YearScope;
 import rw.cimis.assessment.domain.EAssessmentKind;
 import rw.cimis.assessment.dto.AssessmentDto;
 import rw.cimis.assessment.repository.AssessmentPlanRepository;
@@ -21,12 +23,14 @@ public class AssessmentService {
 
     private final AssessmentPlanRepository assessmentPlanRepository;
     private final CalendarService calendarService;
+    private final YearScope yearScope;
 
     @Transactional(readOnly = true)
     public List<AssessmentDto> upcoming(final CurrentUserContext caller) {
-        final LocalDate today = calendarService.today();
+        final TermCalendar term = calendarService.termFor(yearScope.selected());
+        final LocalDate today = calendarService.asOf(term.academicYear());
         return assessmentPlanRepository.findUpcomingForTeacher(caller.requireSchoolId(),
-                calendarService.currentTerm().term().getId(), caller.userId(), today).stream()
+                term.term().getId(), caller.userId(), today).stream()
                 .map(v -> {
                     final EAssessmentKind kind = EAssessmentKind.valueOf(v.getKind());
                     return new AssessmentDto(v.getId(), kind, kind.getLabel(), v.getTitle(), v.getScheduledOn(),

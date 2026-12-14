@@ -74,6 +74,10 @@ public class RouteAuthorization {
             new Rule("GET", "/api/v1/notifications/unread-count", ANY_ROLE),
             new Rule("POST", "/api/v1/notifications/*/read", ANY_ROLE),
 
+            // ------------------------------------------------------------ academic years
+            // The header's year switch: the current year and earlier ones, for every role.
+            new Rule("GET", "/api/v1/academic-years", ANY_ROLE),
+
             // ------------------------------------------------------------ school management
             // A Head Teacher / DOS runs their own school: profile, staff, classes, students and
             // course allocation. No endpoint takes a school id; it comes from the token.

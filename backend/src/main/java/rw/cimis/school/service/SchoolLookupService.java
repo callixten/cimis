@@ -59,16 +59,16 @@ public class SchoolLookupService {
     @Transactional(readOnly = true)
     public SchoolLookupsDto lookups(final CurrentUserContext caller) {
         final UUID schoolId = context.schoolOf(caller);
-        return new SchoolLookupsDto(context.currentYear().getId(),
-                yearRepository.findAllByOrderByStartDateDesc().stream().filter(AcademicYear::isActive)
+        final UUID yearId = context.selectedYear().getId();
+        return new SchoolLookupsDto(yearId,
+                yearRepository.findAllByOrderByStartDateDesc().stream().filter(AcademicYear::isSelectable)
                         .map(y -> new Option(y.getId(), y.getName(), y.getName())).toList(),
                 levelRepository.findAllByOrderBySortOrderAscNameAsc().stream().filter(EducationLevel::isActive)
                         .map(l -> new LevelOption(l.getId(), l.getCode(), l.getName(), l.usesCombinations())).toList(),
                 gradeRepository.findAllByOrderBySortOrderAscCodeAsc().stream().filter(Grade::isActive)
                         .map(g -> new GradeOption(g.getId(), g.getCode(), g.getName(), g.getLevelId()))
                         .toList(),
-                userRepository.findBySchoolIdAndStateAndPositionInOrderByFullNameAsc(schoolId, EEntityState.ACTIVE,
-                        EnumSet.allOf(EStaffPosition.class)).stream()
+                userRepository.findRoster(schoolId, yearId, EnumSet.allOf(EStaffPosition.class)).stream()
                         .map(u -> new Option(u.getId(), u.getPosition().getLabel(), u.getFullName())).toList(),
                 offeredCombinations(schoolId));
     }
@@ -91,11 +91,11 @@ public class SchoolLookupService {
     @Transactional(readOnly = true)
     public SchoolSummaryDto summary(final CurrentUserContext caller) {
         final UUID schoolId = context.schoolOf(caller);
-        final long teachers = userRepository.findBySchoolIdAndStateAndPositionInOrderByFullNameAsc(schoolId,
-                EEntityState.ACTIVE, EnumSet.of(EStaffPosition.TEACHER, EStaffPosition.DOS)).size();
+        final UUID yearId = context.selectedYear().getId();
+        final long teachers = userRepository.findRoster(schoolId, yearId,
+                EnumSet.of(EStaffPosition.TEACHER, EStaffPosition.DOS)).size();
         return new SchoolSummaryDto(teachers,
-                classRepository.countBySchoolIdAndAcademicYearIdAndState(schoolId, context.currentYear().getId(),
-                        EEntityState.ACTIVE),
+                classRepository.countBySchoolIdAndAcademicYearIdAndState(schoolId, yearId, EEntityState.ACTIVE),
                 studentRepository.countBySchoolIdAndState(schoolId, EEntityState.ACTIVE),
                 assignmentService.unassignedCount(caller));
     }

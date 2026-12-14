@@ -1,21 +1,11 @@
 'use client';
 
-import { FormDialog, type FieldSpec } from '@/components/admin/FormDialog';
+import { FormDialog } from '@/components/admin/FormDialog';
 import { useResetPassword } from '@/hooks/rq/useAdminUsers';
 import type { AdminUser } from '@/types/admin';
+import { AFTER_SIGN_IN, TEMPORARY_PASSWORD, mustChange } from './passwordFields';
 
-const FIELDS: FieldSpec[] = [
-  {
-    name: 'temporaryPassword',
-    label: 'Temporary password',
-    kind: 'password',
-    required: true,
-    min: 8,
-    maxLength: 128,
-    hint: 'Give it to the person in confidence. They must replace it when they next sign in.',
-  },
-];
-
+/** Resets one account's password; the administrator decides whether it must be replaced. */
 export function ResetPasswordDialog({ user, onClose }: { user: AdminUser | null; onClose: () => void }) {
   const reset = useResetPassword();
   return (
@@ -24,10 +14,17 @@ export function ResetPasswordDialog({ user, onClose }: { user: AdminUser | null;
       onOpenChange={(open) => !open && onClose()}
       title={`Reset the password of ${user?.fullName ?? ''}`}
       description="Their current sessions end at once."
-      fields={FIELDS}
+      fields={[TEMPORARY_PASSWORD, AFTER_SIGN_IN]}
+      initial={{ afterSignIn: 'MUST_CHANGE' }}
       submitLabel="Reset password"
       success="Password reset"
-      onSubmit={(body) => reset.mutateAsync({ id: user!.id, temporaryPassword: String(body.temporaryPassword) })}
+      onSubmit={(body) =>
+        reset.mutateAsync({
+          id: user!.id,
+          temporaryPassword: String(body.temporaryPassword),
+          mustChange: mustChange(body.afterSignIn),
+        })
+      }
     />
   );
 }
