@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.StreamSupport;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -134,13 +135,9 @@ class SchoolCombinationsIT extends AbstractIntegrationTest {
         final String classId = id(api.post("/api/v1/school/classes", ht, schoolClass(S5, "S5 MPC", MPC)));
 
         final JsonNode allocation = objectMapper.readTree(api.get("/api/v1/school/assignments", ht).getBody());
-        JsonNode s5 = null;
-        for (final JsonNode c : allocation) {
-            if (c.get("classGroupId").asText().equals(classId)) {
-                s5 = c;
-            }
-        }
-        assertThat(s5).isNotNull();
+        final JsonNode s5 = StreamSupport.stream(allocation.spliterator(), false)
+                .filter(c -> c.get("classGroupId").asText().equals(classId))
+                .findFirst().orElseThrow(() -> new AssertionError("class " + classId + " not in allocation"));
         assertThat(s5.get("combinationCode").asText()).isEqualTo("MPC");
         final List<String> syllabi = new ArrayList<>();
         s5.get("courses").forEach(c -> syllabi.add(c.get("syllabusId").asText()));

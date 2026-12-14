@@ -1,0 +1,15 @@
+{
+  "properties": [
+    {
+      "name": "app.business.zone",
+      "type": "java.lang.String",
+      "description": "Time zone of the business clock: teaching dates are dates in this zone.",
+      "defaultValue": "Africa/Kigali"
+    },
+    {
+      "name": "app.business.fixed-instant",
+      "type": "java.lang.String",
+      "description": "ISO-8601 instant that freezes the business clock (tests only). Blank means the wall clock."
+    }
+  ]
+}

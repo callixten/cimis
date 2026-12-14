@@ -1,5 +1,7 @@
 package rw.cimis.school;
 
+import java.util.Objects;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -156,6 +158,7 @@ class SchoolStaffAndProfileIT extends AbstractIntegrationTest {
     }
 
     private int audit(final String action) {
-        return jdbc.queryForObject("SELECT count(*) FROM audit_record WHERE action = ?", Integer.class, action);
+        return Objects.requireNonNull(
+                jdbc.queryForObject("SELECT count(*) FROM audit_record WHERE action = ?", Integer.class, action));
     }
 }

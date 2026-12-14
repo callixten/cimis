@@ -7,13 +7,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 
 import rw.cimis.academic.domain.AcademicYear;
 import rw.cimis.academic.domain.EYearStatus;
 import rw.cimis.common.domain.EEntityState;
 
-@Repository
 public interface AcademicYearRepository extends JpaRepository<AcademicYear, UUID> {
 
     List<AcademicYear> findAllByOrderByStartDateDesc();

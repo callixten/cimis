@@ -8,12 +8,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
 import rw.cimis.common.domain.EEntityState;
 import rw.cimis.organization.domain.School;
 
-@Repository
 public interface SchoolRepository extends JpaRepository<School, UUID> {
 
     /** @param q a lower-case LIKE pattern, or '' for any */

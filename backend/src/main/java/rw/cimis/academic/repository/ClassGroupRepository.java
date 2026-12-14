@@ -6,11 +6,9 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
 import rw.cimis.academic.domain.ClassGroup;
 
-@Repository
 public interface ClassGroupRepository extends JpaRepository<ClassGroup, UUID> {
 
     /** One school's classes in one year with their grade and head counts. Bounded by school and year. */

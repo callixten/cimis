@@ -1,0 +1,16 @@
+{
+  "version": "0.2",
+  "language": "en",
+  "words": [
+    "cimis",
+    "Ikimina",
+    "mineduc",
+    "Kigali",
+    "Gasabo",
+    "Kacyiru",
+    "Nyamirambo",
+    "Nyarugenge",
+    "Kicukiro"
+  ],
+  "ignorePaths": ["**/node_modules/**", "**/target/**", "**/.next/**", "**/*.lock", "**/package-lock.json"]
+}

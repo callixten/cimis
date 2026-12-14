@@ -5,11 +5,9 @@ import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
-import org.springframework.stereotype.Repository;
 
 import rw.cimis.academic.domain.EducationLevel;
 
-@Repository
 public interface EducationLevelRepository extends JpaRepository<EducationLevel, UUID> {
 
     List<EducationLevel> findAllByOrderBySortOrderAscNameAsc();

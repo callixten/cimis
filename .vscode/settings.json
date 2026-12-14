@@ -1,0 +1,5 @@
+{
+  // The project uses no null annotations; JDT's automatic mode reads Spring's @NonNull APIs and
+  // flags every repository call. javac and Maven never report these.
+  "java.compile.nullAnalysis.mode": "disabled"
+}

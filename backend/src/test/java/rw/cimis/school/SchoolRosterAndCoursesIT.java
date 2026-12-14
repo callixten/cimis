@@ -1,5 +1,7 @@
 package rw.cimis.school;
 
+import java.util.Objects;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -112,8 +114,8 @@ class SchoolRosterAndCoursesIT extends AbstractIntegrationTest {
                 """.formatted(ApiClient.PASSWORD)).getStatusCode()).isEqualTo(HttpStatus.CREATED);
         final String second = jdbc.queryForObject(
                 "SELECT CAST(id AS text) FROM app_user WHERE username = 'second.teacher'", String.class);
-        final int records = jdbc.queryForObject(
-                "SELECT count(*) FROM teaching_record WHERE assignment_id = CAST(? AS uuid)", Integer.class, P5_A_MATH);
+        final int records = Objects.requireNonNull(jdbc.queryForObject(
+                "SELECT count(*) FROM teaching_record WHERE assignment_id = CAST(? AS uuid)", Integer.class, P5_A_MATH));
 
         assertThat(api.put("/api/v1/school/assignments", ht, assign(P5_MATH, second)).getStatusCode())
                 .isEqualTo(HttpStatus.NO_CONTENT);

@@ -6,7 +6,7 @@
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
 		<!-- 3.5.14 fixes CVE-2026-40973 (HIGH): predictable temp directory / ApplicationTemp -->
-		<version>3.5.14</version>
+		<version>3.5.16</version>
 		<relativePath/>
 	</parent>
 
@@ -122,6 +122,13 @@
 			<scope>provided</scope>
 		</dependency>
 
+		<!-- Metadata for the app.* @ConfigurationProperties, so the IDE knows the keys -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-configuration-processor</artifactId>
+			<optional>true</optional>
+		</dependency>
+
 		<!-- Load .env into JVM system properties before Spring starts (optional file) -->
 		<dependency>
 			<groupId>io.github.cdimascio</groupId>
@@ -181,6 +188,10 @@
 						<path>
 							<groupId>org.projectlombok</groupId>
 							<artifactId>lombok</artifactId>
+						</path>
+						<path>
+							<groupId>org.springframework.boot</groupId>
+							<artifactId>spring-boot-configuration-processor</artifactId>
 						</path>
 					</annotationProcessorPaths>
 				</configuration>

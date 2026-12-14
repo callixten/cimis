@@ -15,5 +15,6 @@ frontend/tsconfig.tsbuildinfo
 .DS_Store
 .idea/
 *.iml
-.vscode/
+.vscode/*
+!.vscode/settings.json
 .claude/

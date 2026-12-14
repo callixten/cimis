@@ -6,11 +6,9 @@ import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
 import rw.cimis.curriculum.domain.Topic;
 
-@Repository
 public interface TopicRepository extends JpaRepository<Topic, UUID> {
 
     /** A syllabus's active topics for one term, in teaching order (unit, then topic). */

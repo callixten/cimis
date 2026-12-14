@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -133,8 +134,8 @@ class AcademicYearScopeIT extends AbstractIntegrationTest {
     }
 
     private int classCount(final String yearId) {
-        return jdbc.queryForObject("SELECT count(*) FROM class_group WHERE school_id = ?::uuid "
-                + "AND academic_year_id = ?::uuid AND state = 'ACTIVE'", Integer.class, KACYIRU, yearId);
+        return Objects.requireNonNull(jdbc.queryForObject("SELECT count(*) FROM class_group WHERE school_id = ?::uuid "
+                + "AND academic_year_id = ?::uuid AND state = 'ACTIVE'", Integer.class, KACYIRU, yearId));
     }
 
     private List<String> staffIds(final ResponseEntity<String> page) throws Exception {

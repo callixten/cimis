@@ -1,5 +1,7 @@
 package rw.cimis.admin;
 
+import java.util.Objects;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -77,6 +79,7 @@ class AdminSubjectContentIT extends AbstractIntegrationTest {
     }
 
     private int topics() {
-        return jdbc.queryForObject("SELECT count(*) FROM topic WHERE unit_id = ?::uuid", Integer.class, UNIT);
+        return Objects.requireNonNull(
+                jdbc.queryForObject("SELECT count(*) FROM topic WHERE unit_id = ?::uuid", Integer.class, UNIT));
     }
 }
